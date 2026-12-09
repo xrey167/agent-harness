@@ -438,6 +438,9 @@
         "verified_schema": {
           "type": "string"
         },
+        "diagrams": {
+          "type": "boolean"
+        },
         "issue_line": {
           "type": "string"
         },

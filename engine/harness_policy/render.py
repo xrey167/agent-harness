@@ -128,11 +128,77 @@ def codex_hooks(config: Config) -> str:
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 
-# target name -> (adapter, config key of the path, renderer)
+SCHEMAS = Path(__file__).resolve().parent / "openspec_schemas"
+
+
+def _tick(values: Sequence[str]) -> str:
+    return ", ".join(f"`{v}`" for v in values) or "none"
+
+
+def _fill(text: str, values: dict[str, str], flags: dict[str, bool]) -> str:
+    """``{{key}}`` placeholders and ``#if flag`` ... ``#endif`` blocks (lines of their own)."""
+    out: list[str] = []
+    keep = [True]
+    for line in text.splitlines(keepends=True):
+        mark = line.strip()
+        if mark.startswith("#if "):
+            keep.append(keep[-1] and flags[mark[4:].strip()])
+            continue
+        if mark == "#endif":
+            keep.pop()
+            continue
+        if keep[-1]:
+            out.append(line)
+    filled = "".join(out)
+    for key, value in values.items():
+        filled = filled.replace("{{" + key + "}}", value)
+    if "{{" in filled:
+        raise ValueError(f"unfilled placeholder in the verified schema: {filled[filled.index('{{') :][:40]}")
+    return filled
+
+
+def openspec_schema(config: Config) -> dict[str, str]:
+    """The shipped ``verified`` OpenSpec schema (design D9), installed as
+    ``<openspec.dir>/schemas/<openspec.verified_schema>/`` with the project's values filled in."""
+    from harness_policy import VERSION
+
+    name = config.get("openspec.verified_schema")
+    if not name:
+        return {}
+    issue_line = config.get("openspec.issue_line")
+    codemap = config.get("docs.codemap")
+    gate = config.get("gates.check_changed") or config.get("gates.check")
+    values = {
+        "name": name,
+        "version": VERSION,
+        "issue_line": issue_line,
+        "issue_example": "Issue: #<!-- issue number -->"
+        if issue_line.startswith("^Issue: #")
+        else f"<!-- a line matching {issue_line} -->",
+        "evidence_pattern": config.get("openspec.evidence_pattern"),
+        "live_markers": _tick(config.get("openspec.live_markers")),
+        "changelog": config.get("docs.changelog"),
+        "changelog_types": _tick(config.get("docs.changelog_types")),
+        "codemap": f"`{codemap}`" if codemap else "the project's code map",
+        "gate": f"`{gate}`" if gate else "the project's gate",
+    }
+    flags = {"diagrams": bool(config.get("openspec.diagrams"))}
+    base = f"{config.get('openspec.dir')}/schemas/{name}"
+    src = SCHEMAS / "verified"
+    return {
+        f"{base}/{p.relative_to(src).as_posix()}": _fill(p.read_text(encoding="utf-8"), values, flags)
+        for p in sorted(src.rglob("*"))
+        if p.is_file()
+    }
+
+
+# target name -> (adapter or None for every project, config key of the path, renderer)
 TARGETS: dict[str, tuple[str, str, Callable[[Config], str]]] = {
     "codex_rules": ("codex", "render.codex_rules", codex_rules),
     "codex_hooks": ("codex", "render.codex_hooks", codex_hooks),
 }
+# targets that write several files: renderer -> {path relative to the root: text}
+TREES: tuple[Callable[[Config], dict[str, str]], ...] = (openspec_schema,)
 
 
 def render(config: Config) -> dict[Path, str]:
@@ -141,6 +207,8 @@ def render(config: Config) -> dict[Path, str]:
     for adapter, key, fn in TARGETS.values():
         if adapter in enabled:
             files[config.root / config.get(key)] = fn(config)
+    for tree in TREES:
+        files.update({config.root / rel: text for rel, text in tree(config).items()})
     return files
 
 
