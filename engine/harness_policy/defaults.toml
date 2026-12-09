@@ -88,6 +88,9 @@ scratch = ""
 [render]
 # Files `harness-policy config render` writes, relative to the project root (enabled adapters only).
 codex_rules = ".codex/rules/project.rules"
+codex_hooks = ".codex/hooks.json"
+# The command Codex runs for each hook; the engine must be on Codex's PATH (e.g. `uv tool install`).
+codex_hook_command = "harness-policy hook codex"
 
 [openspec]
 dir = "openspec"

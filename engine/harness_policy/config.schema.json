@@ -504,6 +504,14 @@
         "codex_rules": {
           "type": "string",
           "minLength": 1
+        },
+        "codex_hooks": {
+          "type": "string",
+          "minLength": 1
+        },
+        "codex_hook_command": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
