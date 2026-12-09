@@ -45,7 +45,8 @@ def test_auto_memory_dir_follows_the_repository(project: Path, tmp_path: Path) -
     expected = tmp_path / "config" / "projects" / claude.project_dir_name(project.resolve()) / "memory"
     assert claude.auto_memory_dir(project) == expected
     worktree = tmp_path / "wt"
-    subprocess.run(["git", "-C", str(project), "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+    ident = ["-c", "user.name=test", "-c", "user.email=test@example.invalid"]  # CI runners have no git identity
+    subprocess.run(["git", "-C", str(project), *ident, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
     subprocess.run(["git", "-C", str(project), "worktree", "add", "-q", str(worktree)], check=True)
     assert claude.auto_memory_dir(worktree) == expected  # worktrees share the repository's memory
 
