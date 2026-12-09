@@ -111,6 +111,7 @@ configuration; `--check` writes nothing and exits 1 when one has drifted. `tools
 | Adapter | File (`[render]`) | Content |
 |---|---|---|
 | codex | `codex_rules` | one `prefix_rule` per `codex_prefixes` item of a bash guard whose rule is `error` (deny → `forbidden`, ask → `prompt`), with the guard's examples as `match`/`not_match` |
+| codex | `codex_hooks` | `.codex/hooks.json`: PreToolUse for `Bash`, `apply_patch` and the older shell tool names, PostToolUse for `apply_patch`, SessionStart; each runs `codex_hook_command` (default `harness-policy hook codex`, so the engine must be on Codex's PATH). The notice that the file is generated is its `description`. Codex loads project hooks only in a trusted project, and asks to trust them again when the file changes |
 
 A token prefix is coarser than a regular expression, so a guard opts in with
 `codex_prefixes = [["git", "push", ["--force", "-f"]]]` (a list element is a set of alternatives).

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +15,7 @@ from harness_policy.render import codex_rules, drift, prefix_matches, render, wr
 
 REPO = Path(__file__).resolve().parents[2]
 BIN = REPO / "engine" / "bin" / "harness-policy"
+FIXTURES = REPO / "evals" / "fixtures" / "hooks"
 BASE = '[project]\nname = "Demo"\nrepo = "demo/demo"\n[adapters]\nenabled = ["claude", "codex", "git"]\n'
 GUARDS = r"""
 [git]
@@ -89,7 +92,7 @@ def test_severity_error_renders_ask_as_prompt(root: Path) -> None:
 
 
 def test_only_enabled_adapters_render(root: Path) -> None:
-    assert [p.name for p in render(cfg(root))] == ["project.rules"]
+    assert [p.name for p in render(cfg(root))] == ["project.rules", "hooks.json"]
     assert render(cfg(root, HARNESS_ADAPTERS__ENABLED='["claude"]')) == {}
 
 
@@ -148,7 +151,7 @@ def test_cli_render_and_check(root: Path) -> None:
 def test_codex_accepts_the_rendered_rules(root: Path) -> None:
     files = render(cfg(root))
     write(files)
-    path = next(iter(files))
+    path = next(p for p in files if p.suffix == ".rules")
     ran = subprocess.run(
         [
             str(shutil.which("codex")),
@@ -167,3 +170,26 @@ def test_codex_accepts_the_rendered_rules(root: Path) -> None:
     )
     assert ran.returncode == 0, ran.stderr
     assert '"decision":"forbidden"' in ran.stdout
+
+
+def test_codex_hooks_send_the_recorded_tools_to_the_engine(root: Path) -> None:
+    files = render(cfg(root))
+    path = root / ".codex/hooks.json"
+    doc = json.loads(files[path])
+    assert set(doc) == {"description", "hooks"}  # the only top-level keys Codex accepts
+    assert "do not edit" in doc["description"]
+    pre, post = doc["hooks"]["PreToolUse"][0], doc["hooks"]["PostToolUse"][0]
+    assert pre["hooks"][0]["command"] == "harness-policy hook codex"
+    recorded = {json.loads(p.read_text(encoding="utf-8"))["tool_name"] for p in (FIXTURES / "codex").glob("pre-*.json")}
+    assert recorded == {"Bash", "apply_patch"}
+    assert all(re.search(pre["matcher"], t) for t in recorded)
+    assert re.search(post["matcher"], "apply_patch") and not re.search(post["matcher"], "Bash")
+    assert not re.search(pre["matcher"], "web_search")
+
+
+def test_codex_hook_command_is_configurable(root: Path) -> None:
+    (root / "harness.toml").write_text(
+        BASE + '[render]\ncodex_hook_command = "uv run harness-policy hook codex"\n', encoding="utf-8"
+    )
+    doc = json.loads(render(cfg(root))[root / ".codex/hooks.json"])
+    assert doc["hooks"]["SessionStart"][0]["hooks"][0]["command"] == "uv run harness-policy hook codex"
