@@ -76,8 +76,9 @@ An adapter turns a tool's payload into a tool-neutral event (`bash`, `edit`, `po
 
 Fail closed: an unreadable payload is refused (rule `engine.payload`), a failing rule or engine
 refuses, an invalid configuration holds the call (`ask`; refused where there is no ask). An adapter
-missing from `adapters.enabled` does nothing. The Codex payload fields are provisional until
-recorded sessions pin them (spec task 1.2).
+missing from `adapters.enabled` does nothing. The payload fields are pinned by recorded
+sessions in `evals/fixtures/hooks/` (Claude Code 2.1.340, codex-cli 0.169.0), replayed by
+`tests/engine/test_payloads.py`; Codex sends `apply_patch` with the patch text in `tool_input.command`.
 
 Adding a tool: a module in `engine/harness_policy/adapters/` with `@register`, listed in
 `adapters.enabled`. Adding a rule: a function in `engine/harness_policy/checks/` decorated with

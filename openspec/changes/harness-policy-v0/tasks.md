@@ -2,7 +2,7 @@
 
 ## 1. Prerequisites
 
-- [ ] 1.1 Record one Claude Code and one Codex PreToolUse/PostToolUse payload each for a shell call and an edit (Edit/Write, apply_patch) under `evals/fixtures/hooks/`, scrubbed of paths and names; replay them in `tests/engine/test_payloads.py`; pin the Codex adapter fields
+- [x] 1.1 Record one Claude Code and one Codex PreToolUse/PostToolUse payload each for a shell call and an edit (Edit/Write, apply_patch) under `evals/fixtures/hooks/`, scrubbed of paths and names; replay them in `tests/engine/test_payloads.py`; pin the Codex adapter fields (verified 2026-12-09: Claude Code 2.1.340 and codex-cli 0.169.0 recorded in a scratch repo, 8 payloads in `evals/fixtures/hooks/{claude-code,codex}/`; tests/engine/test_payloads.py 19 passed, 5 of them fail without the adapter fix: Codex sends the apply_patch text in `tool_input.command`, which the provisional adapter refused)
 - [x] 1.2 Commit ADR-0001 at `references/decisions/0001-collection-repo-generated-plugins-pinned-adoption.md` (verified 2026-12-09: merged in PR #3)
 
 ## 2. Configuration and engine
