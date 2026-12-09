@@ -4,7 +4,8 @@ A project-neutral policy engine for agent harnesses (Claude Code, Codex, git hoo
 project values: every name, limit, path, command, pattern and rule severity comes from
 configuration. A repository brings its own `harness.toml`.
 
-Status: configuration core (spec task 2.0). Guards, hooks, commit and merge checks follow.
+Status: configuration core and engine skeleton (spec tasks 2.0, 2.1). The rules themselves (guards,
+commit, push and merge checks) follow.
 
 ## Use
 
@@ -46,3 +47,31 @@ literal `${`. Unknown references and cycles are errors.
 
 Each rule has an id `<group>.<name>` and a severity `off`, `warn` or `error` under
 `[rules.<group>]`. A project can soften or switch off any rule without a code change.
+
+## Hooks and adapters
+
+```sh
+harness-policy hook claude            # Claude Code hook JSON on stdin (PreToolUse, PostToolUse, SessionStart)
+harness-policy hook codex             # Codex hook JSON on stdin
+harness-policy hook git commit-msg .git/COMMIT_EDITMSG
+harness-policy hook git pre-push origin <url> < ref-lines
+```
+
+An adapter turns a tool's payload into a tool-neutral event (`bash`, `edit`, `post-edit`,
+`session-start`, `commit-msg`, `pre-commit`, `pre-push`), the rules return verdicts (`allow`, `warn`,
+`ask`, `deny`), and the adapter answers in the tool's protocol:
+
+| Adapter | Refusal | Ask | Warning | Allowed |
+|---|---|---|---|---|
+| `claude` | `permissionDecision: deny` (PostToolUse: `decision: block`) | `permissionDecision: ask` | `systemMessage` | no output, so the user's own permission rules still apply |
+| `codex` | exit 2, reason on stderr | refused (no ask in Codex hooks) | stderr, exit 0 | exit 0 |
+| `git` | exit 1, reason on stderr | refused | stderr, exit 0 | exit 0 |
+
+Fail closed: an unreadable payload is refused (rule `engine.payload`), a failing rule or engine
+refuses, an invalid configuration holds the call (`ask`; refused where there is no ask). An adapter
+missing from `adapters.enabled` does nothing. The Codex payload fields are provisional until
+recorded sessions pin them (spec task 1.2).
+
+Adding a tool: a module in `engine/harness_policy/adapters/` with `@register`, listed in
+`adapters.enabled`. Adding a rule: a function in `engine/harness_policy/checks/` decorated with
+`@rule("<group>.<name>", kinds=[...])` and its default severity in `defaults.toml`.

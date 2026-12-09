@@ -105,6 +105,9 @@ enabled = ["claude", "git"]
 # Every rule the engine knows, with its default severity (off | warn | error).
 # Rule id <group>.<name> -> [rules.<group>] <name>; env: HARNESS_RULES__<GROUP>__<NAME>=off
 
+[rules.engine]
+payload = "error"       # a hook payload the adapter cannot read is refused (fail closed)
+
 [rules.bash]
 heavy = "error"
 tmpfs = "error"

@@ -3,8 +3,10 @@
     harness-policy [--root DIR] [--config FILE] [--set KEY=VALUE ...] config show [--json] [KEY]
     harness-policy ... config get KEY
     harness-policy ... config check
+    harness-policy ... hook ADAPTER [HOOK] [ARGS...]   (payload on stdin; answer in the tool's protocol)
 
-Exit codes: 0 fine, 1 invalid configuration, 2 usage error.
+Exit codes of `config`: 0 fine, 1 invalid configuration, 2 usage error. `hook` exits as the
+adapter's protocol says (see adapters/).
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from typing import Any
 
 from harness_policy import VERSION
 from harness_policy.config import ConfigError, load
+from harness_policy.hooks import run_hook
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -44,6 +47,11 @@ def _parser() -> argparse.ArgumentParser:
     get = cfg_sub.add_parser("get", help="one value (strings plain, others as JSON)")
     get.add_argument("key")
     cfg_sub.add_parser("check", help="validate; exit 1 and name every bad key")
+
+    hook = sub.add_parser("hook", help="answer one hook call of a tool (payload on stdin)")
+    hook.add_argument("adapter", help="claude, codex or git")
+    hook.add_argument("hook", nargs="?", help="hook name (git: pre-commit, commit-msg, pre-push)")
+    hook.add_argument("hook_args", nargs="*", help="the hook's own arguments (git)")
     return p
 
 
@@ -53,6 +61,22 @@ def _fmt(value: Any) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command == "hook":
+        stdin = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
+        out = run_hook(
+            args.adapter,
+            args.hook,
+            args.hook_args,
+            stdin,
+            root=args.root,
+            flags=args.flags,
+            config_path=args.config,
+        )
+        if out.stdout:
+            print(out.stdout)
+        if out.stderr:
+            print(out.stderr, file=sys.stderr)
+        return out.exit_code
     try:
         config = load(args.root, flags=args.flags, config_path=args.config)
     except ConfigError as exc:
