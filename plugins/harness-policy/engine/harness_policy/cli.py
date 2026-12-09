@@ -1,0 +1,93 @@
+"""Command line of the harness policy engine.
+
+    harness-policy [--root DIR] [--config FILE] [--set KEY=VALUE ...] config show [--json] [KEY]
+    harness-policy ... config get KEY
+    harness-policy ... config check
+
+Exit codes: 0 fine, 1 invalid configuration, 2 usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from harness_policy import VERSION
+from harness_policy.config import ConfigError, load
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="harness-policy", description="Project-neutral agent harness policy.")
+    p.add_argument("--version", action="version", version=f"harness-policy {VERSION}")
+    p.add_argument(
+        "--root", type=Path, help="project root (default: $CLAUDE_PROJECT_DIR, git top level, cwd)"
+    )
+    p.add_argument("--config", type=Path, help="project configuration file (default: <root>/harness.toml)")
+    p.add_argument(
+        "--set",
+        dest="flags",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="override one value for this call (TOML literal or plain text)",
+    )
+    sub = p.add_subparsers(dest="command", required=True)
+
+    cfg = sub.add_parser("config", help="show, read or check the effective configuration")
+    cfg_sub = cfg.add_subparsers(dest="action", required=True)
+    show = cfg_sub.add_parser("show", help="every value with the layer it came from")
+    show.add_argument("key", nargs="?", help="only this key or table")
+    show.add_argument("--json", action="store_true", help="JSON: {key: {value, source}}")
+    get = cfg_sub.add_parser("get", help="one value (strings plain, others as JSON)")
+    get.add_argument("key")
+    cfg_sub.add_parser("check", help="validate; exit 1 and name every bad key")
+    return p
+
+
+def _fmt(value: Any) -> str:
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        config = load(args.root, flags=args.flags, config_path=args.config)
+    except ConfigError as exc:
+        print("harness-policy: invalid configuration", file=sys.stderr)
+        for err in exc.errors:
+            print(f"  {err}", file=sys.stderr)
+        return 1
+
+    if args.command == "config":
+        if args.action == "check":
+            files = ", ".join(f"{k}={v}" for k, v in config.files.items() if v)
+            print(f"configuration ok ({files})")
+            return 0
+        if args.action == "get":
+            try:
+                print(_fmt(config.get(args.key)))
+            except KeyError:
+                print(f"harness-policy: no key {args.key!r}", file=sys.stderr)
+                return 2
+            return 0
+        rows = [
+            (k, v, s)
+            for k, v, s in config.flat()
+            if not args.key or k == args.key or k.startswith(args.key + ".")
+        ]
+        if args.key and not rows:
+            print(f"harness-policy: no key {args.key!r}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(
+                json.dumps({k: {"value": v, "source": s} for k, v, s in rows}, indent=2, ensure_ascii=False)
+            )
+        else:
+            width = max((len(k) for k, _, _ in rows), default=0)
+            for k, v, s in rows:
+                print(f"{k.ljust(width)} = {_fmt(v)}  [{s}]")
+        return 0
+    return 2

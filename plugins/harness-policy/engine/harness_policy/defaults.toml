@@ -1,0 +1,151 @@
+# Generic defaults of the harness policy engine. A project overrides any key in its harness.toml;
+# nothing here may name a project, repository, person, role or vendor.
+
+[harness]
+min_version = "0.1.0"
+
+[project]
+name = ""                 # set by the project
+repo = ""                 # <account>/<repository> on the issue tracker
+issue_tracker = "github"
+language = "en"           # language of the engine's messages
+
+[identity]
+agent_trailer = "Agent"   # trailer key naming the agent role, tool and model
+coauthor_name = ""        # co-author line of the agents' account; empty = no co-author line
+coauthor_email = ""
+forbidden_attribution = []  # regular expressions refused in commit messages and PR bodies
+override_env = "HARNESS_OVERRIDE"
+override_trailer = "Policy-Override"
+role_env = "HARNESS_AGENT_ROLE"
+
+[identity.agent_env]
+# tool name -> environment variables whose presence marks a session of that tool
+claude = ["CLAUDECODE"]
+
+[roles]
+source = []               # globs of agent definition files; the role is the file stem
+extra = []                # roles without a definition file
+human = "human"
+
+[git]
+remote = "origin"
+default_branch = "main"
+merge_method = "merge"    # merge | squash | rebase
+delete_branch_on_merge = true
+protected_branches = ["${git.default_branch}"]
+
+[commit]
+types = ["feat", "fix", "docs", "refactor", "test", "perf", "build", "ci", "chore", "style", "revert"]
+scope_pattern = "^[a-z0-9][a-z0-9/.,-]*$"
+scope_required = false
+subject_max = 72
+required_trailers = ["Test", "Docs", "Refs"]
+none_allowed_for = ["docs", "test", "ci", "build", "chore", "style"]
+
+[commit.debug_patterns]
+# glob -> regular expressions that must not be added in a commit
+
+[layers]
+warn_span_over = 2
+
+[layers.globs]
+# layer name -> globs
+
+[docs]
+changelog = "CHANGELOG.md"
+changelog_types = ["feat", "fix"]
+codemap = ""
+structural_globs = []
+
+[pr]
+max_open_per_role = 3
+max_open_total = 10
+stale_days = 7
+role_label = "agent:{role}"
+
+[gates]
+check = ""
+check_changed = ""
+heavy_guard = ""
+marker_name = "harness-check-ok"
+lock_dir = "${env:HOME}/.cache/harness"
+merge_lock = "${gates.lock_dir}/merge.lock"
+issue_cache = "${paths.git_common_dir}/harness-issues.json"
+
+[guards]
+bash = []
+edit = []
+
+[format]
+rules = []
+
+[paths]
+tmpfs = ["/tmp"]
+worktree_root = ""
+scratch = ""
+
+[openspec]
+dir = "openspec"
+default_schema = "spec-driven"
+verified_schema = ""
+issue_line = '^Issue: #\d+'
+evidence_pattern = '\((verified|evidence) \d{4}-\d{2}-\d{2}: [^)]+\)'
+live_markers = ["live", "owner"]
+hygiene_stale_days = 30
+
+[ci]
+workflow = ".github/workflows/ci.yml"
+paths_ignore = []
+on_demand_label = "run-ci"
+
+[adapters]
+enabled = ["claude", "git"]
+
+# Every rule the engine knows, with its default severity (off | warn | error).
+# Rule id <group>.<name> -> [rules.<group>] <name>; env: HARNESS_RULES__<GROUP>__<NAME>=off
+
+[rules.bash]
+heavy = "error"
+tmpfs = "error"
+no_verify = "error"
+force_push = "error"
+direct_merge = "error"
+
+[rules.edit]
+generated = "error"
+
+[rules.format]
+on_edit = "warn"
+
+[rules.commit]
+subject = "error"
+trailers = "error"
+agent_identity = "error"
+vendor_attribution = "error"
+refs = "error"
+tests = "error"
+changelog = "error"
+codemap = "error"
+debug_leftovers = "error"
+atomic = "warn"
+layer_span = "warn"
+
+[rules.push]
+check_marker = "error"
+
+[rules.pr]
+limits = "error"
+stale = "warn"
+
+[rules.merge]
+gate = "error"
+
+[rules.openspec]
+issue_line = "error"
+tick_evidence = "error"
+archive = "error"
+verify = "error"
+
+[rules.hygiene]
+report = "warn"
