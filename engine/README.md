@@ -4,7 +4,7 @@ The engine behind the `harness-policy` plugin, as a Python package (standard lib
 places that run without Claude Code: git hooks and `config render`.
 
 ```sh
-uv tool install "git+https://github.com/xrey167/agent-harness@harness-policy/v0.1.0#subdirectory=engine"
+uv tool install "git+https://github.com/xrey167/agent-harness@harness-policy/v0.2.0#subdirectory=engine"
 harness-policy --version
 ```
 
