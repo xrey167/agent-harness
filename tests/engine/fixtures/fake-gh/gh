@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""A recorded `gh`: answers `gh api -X METHOD PATH [-f k=v ...]` from $FAKE_GH_DIR/responses.json and logs
+each call to $FAKE_GH_DIR/calls.log. Keys are "METHOD PATH" without the page parameters; page 1 gets the
+answer, later pages an empty list. An answer {"_exit": N, "_stderr": "..."} fails the call."""
+import json, os, re, sys
+
+base = os.environ["FAKE_GH_DIR"]
+args = sys.argv[1:]
+with open(os.path.join(base, "calls.log"), "a", encoding="utf-8") as log:
+    log.write(json.dumps(args) + "\n")
+if args[:1] != ["api"]:
+    sys.exit("fake gh: only `gh api`")
+method, path = "GET", ""
+rest = args[1:]
+i = 0
+while i < len(rest):
+    if rest[i] == "-X":
+        method = rest[i + 1]; i += 2
+    elif rest[i] in ("-f", "-F"):
+        i += 2
+    else:
+        path = rest[i]; i += 1
+page = re.search(r"[?&]page=(\d+)", path)
+key = method + " " + re.sub(r"[?&]per_page=\d+&page=\d+$", "", path)
+with open(os.path.join(base, "responses.json"), encoding="utf-8") as f:
+    responses = json.load(f)
+if key not in responses:
+    sys.exit(f"fake gh: no answer for {key}")
+answer = responses[key]
+if isinstance(answer, dict) and "_exit" in answer:
+    sys.stderr.write(answer.get("_stderr", ""))
+    sys.exit(answer["_exit"])
+if page and page.group(1) != "1":
+    answer = []
+print(json.dumps(answer))

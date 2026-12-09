@@ -152,6 +152,22 @@ has a counting marker. Without one, it runs the check once and pushes only when 
 branch other than the checked-out head, or changed tracked files, are refused with what to do. With
 no check configured the rule does nothing.
 
+## Pull requests
+
+The tracker is `project.issue_tracker` (`github`, through `gh api` REST calls; `none` turns it off).
+Hooks never fetch from it.
+
+`harness-policy pr-status [--json]` lists the open PRs with role (from the `pr.role_label` label),
+base, age, idle time, conflicts and marker state (`green` when a worktree here has the PR's head with
+a counting marker). PRs idle for more than `pr.stale_days` are marked stale (rule `pr.stale`). It
+refreshes the issue cache (`gates.issue_cache`) that `commit.refs` reads. Exit 1 when a PR is stale or
+has conflicts, 2 when the tracker cannot be read.
+
+Rule `pr.limits` (bash): in an agent session, a command matching `pr.create_patterns` is refused when
+the repository has `pr.max_open_total` open PRs or the session's role (`identity.role_env`) has
+`pr.max_open_per_role`, listing that role's PRs. Without the role label in the command it goes
+through with a warning naming the label. When the tracker cannot be read, the call needs approval.
+
 ## Rendered tool files
 
 `harness-policy config render` writes the files of the enabled adapters from the same

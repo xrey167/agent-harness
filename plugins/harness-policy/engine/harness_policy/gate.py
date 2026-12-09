@@ -65,14 +65,31 @@ def read_marker(config: Config) -> dict[str, str] | None:
 
 def marker_counts_for(config: Config, sha: str) -> bool:
     """True when a marker exists for ``sha``, ``sha`` is the head and no tracked file is changed."""
-    marker = read_marker(config)
-    if not marker or marker.get("sha") != sha:
-        return False
+    return counts_at(config.root, str(config.get("gates.marker_name")), sha)
+
+
+def counts_at(worktree: Path, marker_name: str, sha: str) -> bool:
+    """``marker_counts_for`` for any worktree of the repository."""
     try:
-        now = head(config.root)
-    except GateError:
+        data = json.loads((Path(_git(worktree, "rev-parse", "--absolute-git-dir")) / marker_name).read_text())
+        now = head(worktree)
+    except (OSError, ValueError, GateError):
         return False
-    return now.sha == sha and now.clean and marker.get("tree") == now.tree
+    if not isinstance(data, dict) or data.get("sha") != sha:
+        return False
+    return now.sha == sha and now.clean and data.get("tree") == now.tree
+
+
+def worktrees(root: Path) -> dict[str, Path]:
+    """Head SHA -> worktree path of every worktree of the repository."""
+    out: dict[str, Path] = {}
+    path: Path | None = None
+    for line in _git(root, "worktree", "list", "--porcelain").splitlines():
+        if line.startswith("worktree "):
+            path = Path(line[len("worktree ") :])
+        elif line.startswith("HEAD ") and path is not None:
+            out[line[len("HEAD ") :]] = path
+    return out
 
 
 def command(config: Config, *, full: bool = False) -> str:
