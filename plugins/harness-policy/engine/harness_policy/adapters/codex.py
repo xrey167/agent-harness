@@ -1,14 +1,17 @@
 """Codex CLI hooks (PreToolUse, PostToolUse, SessionStart).
 
-In: a JSON envelope on stdin like Claude Code's (``hook_event_name``, ``tool_name``, ``tool_input``).
-Shell calls arrive as ``shell``/``exec_command``/``local_shell`` with ``command`` as a string or an
-argv list (``["bash", "-lc", script]`` is read as ``script``); file edits arrive as ``apply_patch``
-with the patch text, whose ``*** Add/Update/Delete File:`` headers name the files.
+In: a JSON envelope on stdin like Claude Code's (``hook_event_name``, ``tool_name``, ``tool_input``,
+``cwd``, ``session_id``; Codex adds ``turn_id`` and ``model``). Pinned by the recorded payloads in
+``evals/fixtures/hooks/codex/`` (codex-cli 0.169.0): shell calls arrive as ``Bash`` with
+``tool_input.command`` as a string; edits arrive as ``apply_patch`` with the patch text in
+``tool_input.command``, whose ``*** Add/Update/Delete File:`` headers name the files, and fire
+PreToolUse as well as PostToolUse. ``tool_response`` is a string. Older shapes are still read:
+``shell``/``exec_command``/``local_shell`` with ``command``/``cmd`` as a string or an argv list
+(``["bash", "-lc", script]`` is read as ``script``), and the patch under ``input``/``patch``.
 Out: a refusal exits 2 with the reason on stderr. Codex hooks have no "ask", so ``ask`` is refused
 too (fail closed); warnings go to stderr with exit 0.
 
-The field names are provisional until recorded Codex payloads pin them (spec task 1.2); anything
-else is a ``PayloadError`` and is refused.
+Anything else is a ``PayloadError`` and is refused.
 """
 
 from __future__ import annotations
@@ -38,9 +41,9 @@ def _command(inp: dict[str, Any]) -> str:
 
 
 def _patch_files(inp: dict[str, Any]) -> tuple[FileChange, ...]:
-    patch = inp.get("input", inp.get("patch"))
-    if not isinstance(patch, str):
-        raise PayloadError("tool_input.input: expected the patch text")
+    patch = next((inp[k] for k in ("command", "input", "patch") if isinstance(inp.get(k), str)), None)
+    if patch is None:
+        raise PayloadError("tool_input.command: expected the patch text")
     paths = _PATCH_FILE.findall(patch)
     if not paths:
         raise PayloadError("apply_patch: no file headers in the patch")

@@ -1,0 +1,14 @@
+{
+  "cwd": "/work",
+  "hook_event_name": "PreToolUse",
+  "model": "gpt-6.2-sol",
+  "permission_mode": "bypassPermissions",
+  "session_id": "00000000-0000-7000-8000-000000000000",
+  "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: NOTES.md\n@@\n-alpha\n+beta\n*** End Patch"
+  },
+  "tool_name": "apply_patch",
+  "tool_use_id": "exec-00000000-0000-4000-8000-000000000002",
+  "transcript_path": "/h/.codex/sessions/2026/12/09/rollout-2026-12-09T00-00-00-00000000-0000-7000-8000-000000000000.jsonl",
+  "turn_id": "00000000-0000-7000-8000-000000000001"
+}

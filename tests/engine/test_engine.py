@@ -1,7 +1,7 @@
 """Engine skeleton: adapters (Claude, Codex, git), rule evaluation, fail-closed paths.
 
-Payloads here follow the documented hook shapes; recorded payloads of real sessions replace them as
-fixtures in spec task 1.2.
+Payloads here follow the documented hook shapes; the recorded payloads of real sessions are replayed in
+test_payloads.py (evals/fixtures/hooks/).
 """
 
 from __future__ import annotations
