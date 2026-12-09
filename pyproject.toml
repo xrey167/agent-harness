@@ -1,0 +1,34 @@
+# Development tooling of this repository (the engine's own package is engine/pyproject.toml).
+[project]
+name = "agent-harness-dev"
+version = "0"
+requires-python = ">=3.11"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8", "pyright>=1.1.400", "pre-commit>=4"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["plugins"]  # generated from engine/
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "RUF", "T20"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S603", "S607", "S108"]
+"engine/**" = ["T20", "S603", "S607"]
+"scripts/**" = ["T20", "S603", "S607"]
+
+[tool.pyright]
+include = ["engine/harness_policy", "scripts"]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"

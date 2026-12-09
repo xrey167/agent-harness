@@ -31,9 +31,7 @@ from harness_policy.model import Kind
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="harness-policy", description="Project-neutral agent harness policy.")
     p.add_argument("--version", action="version", version=f"harness-policy {VERSION}")
-    p.add_argument(
-        "--root", type=Path, help="project root (default: $CLAUDE_PROJECT_DIR, git top level, cwd)"
-    )
+    p.add_argument("--root", type=Path, help="project root (default: $CLAUDE_PROJECT_DIR, git top level, cwd)")
     p.add_argument("--config", type=Path, help="project configuration file (default: <root>/harness.toml)")
     p.add_argument(
         "--set",
@@ -67,9 +65,7 @@ def _parser() -> argparse.ArgumentParser:
         direct = sub.add_parser(name, help=help_text)
         direct.add_argument("paths", nargs="+", metavar="PATH")
     bash = sub.add_parser("bash", help="would the configured guards let this command through?")
-    bash.add_argument(
-        "words", nargs="+", metavar="COMMAND", help="the command line (quote it, or put it after --)"
-    )
+    bash.add_argument("words", nargs="+", metavar="COMMAND", help="the command line (quote it, or put it after --)")
     return p
 
 
@@ -118,9 +114,7 @@ def _render(config: Any, *, check_only: bool) -> int:
     if check_only:
         stale = render.drift(files)
         for path in stale:
-            print(
-                f"harness-policy: {rel[path]} is stale; run `harness-policy config render`", file=sys.stderr
-            )
+            print(f"harness-policy: {rel[path]} is stale; run `harness-policy config render`", file=sys.stderr)
         if not stale and not problems:
             print(f"rendered files up to date ({', '.join(rel.values()) or 'none'})")
         return 1 if stale or problems else 0
@@ -175,18 +169,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"harness-policy: no key {args.key!r}", file=sys.stderr)
                 return 2
             return 0
-        rows = [
-            (k, v, s)
-            for k, v, s in config.flat()
-            if not args.key or k == args.key or k.startswith(args.key + ".")
-        ]
+        rows = [(k, v, s) for k, v, s in config.flat() if not args.key or k == args.key or k.startswith(args.key + ".")]
         if args.key and not rows:
             print(f"harness-policy: no key {args.key!r}", file=sys.stderr)
             return 2
         if args.json:
-            print(
-                json.dumps({k: {"value": v, "source": s} for k, v, s in rows}, indent=2, ensure_ascii=False)
-            )
+            print(json.dumps({k: {"value": v, "source": s} for k, v, s in rows}, indent=2, ensure_ascii=False))
         else:
             width = max((len(k) for k, _, _ in rows), default=0)
             for k, v, s in rows:

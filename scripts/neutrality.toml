@@ -1,0 +1,21 @@
+# Text that must not appear in tracked files: names of the projects that use the harness, private
+# addresses and machine paths (project), and credentials (secrets). `allow` lists files per pattern.
+
+[project]
+project-name = '(?i)finx(?!\.dev)|openbb'
+home-path = '/home/[a-z][\w-]*/'
+private-mail = '(?i)@(outlook|gmail|gmx|web)\.(com|de)'
+
+[secrets]
+private-key = '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+github-token = '\bgh[pousr]_[A-Za-z0-9]{30,}'
+anthropic-key = '\bsk-ant-[A-Za-z0-9_-]{20,}'
+openai-key = '\bsk-(?:proj-)?[A-Za-z0-9]{32,}'
+aws-key = '\bAKIA[0-9A-Z]{16}\b'
+slack-token = '\bxox[abpr]-[A-Za-z0-9-]{10,}'
+
+[allow]
+project-name = ["scripts/neutrality.toml"]
+home-path = ["scripts/neutrality.toml"]
+private-mail = ["scripts/neutrality.toml"]
+private-key = ["scripts/neutrality.toml"]

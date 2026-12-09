@@ -114,9 +114,7 @@ def test_relative_keeps_paths_inside_the_root(tmp_path: Path) -> None:
 
 
 def test_guard_examples_are_checked(tmp_path: Path) -> None:
-    bad = GUARDS.replace(
-        'examples.no_match = ["guard.sh pytest", "echo pytes"]', 'examples.no_match = ["pytest"]'
-    )
+    bad = GUARDS.replace('examples.no_match = ["guard.sh pytest", "echo pytes"]', 'examples.no_match = ["pytest"]')
     (tmp_path / "harness.toml").write_text(BASE + bad, encoding="utf-8")
     with pytest.raises(ConfigError) as exc:
         check(load(tmp_path, env=env(tmp_path)))

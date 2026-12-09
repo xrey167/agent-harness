@@ -107,9 +107,7 @@ def test_prefix_that_hits_a_no_match_example_is_invalid(tmp_path: Path) -> None:
     bad = GUARDS.replace(
         'examples.no_match = ["git push origin feature"]', 'examples.no_match = ["git push origin trunk -n"]'
     )
-    bad = bad.replace(
-        "pattern = '\\bgit push\\b.*\\btrunk\\b'", "pattern = '\\bgit push\\b.*\\btrunk\\b(?! -n)'"
-    )
+    bad = bad.replace("pattern = '\\bgit push\\b.*\\btrunk\\b'", "pattern = '\\bgit push\\b.*\\btrunk\\b(?! -n)'")
     (tmp_path / "harness.toml").write_text(BASE + bad, encoding="utf-8")
     with pytest.raises(ConfigError) as exc:
         check(cfg(tmp_path))

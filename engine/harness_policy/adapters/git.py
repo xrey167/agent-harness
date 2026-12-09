@@ -33,9 +33,7 @@ class GitAdapter(Adapter):
                 message = Path(args[0]).read_text(encoding="utf-8")
             except OSError as exc:
                 raise PayloadError(f"commit-msg: cannot read {args[0]}: {exc}") from exc
-            return Event(
-                tool=self.name, kind="commit-msg", hook=hook, cwd=cwd, args=tuple(args), text=message
-            )
+            return Event(tool=self.name, kind="commit-msg", hook=hook, cwd=cwd, args=tuple(args), text=message)
         if len(args) != 2:
             raise PayloadError("pre-push: expected remote name and URL")
         for line in stdin.splitlines():

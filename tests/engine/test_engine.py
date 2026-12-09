@@ -48,9 +48,7 @@ def codex(tool: str = "shell", **tool_input: object) -> str:
     return json.dumps({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input})
 
 
-PATCH = (
-    "*** Begin Patch\n*** Update File: src/a.py\n@@\n-x\n+y\n*** Add File: docs/b.md\n+hi\n*** End Patch\n"
-)
+PATCH = "*** Begin Patch\n*** Update File: src/a.py\n@@\n-x\n+y\n*** Add File: docs/b.md\n+hi\n*** End Patch\n"
 
 
 @pytest.fixture
@@ -96,9 +94,7 @@ def test_claude_bash_and_edits() -> None:
         claude(tool="MultiEdit", file_path="c.py", edits=[{"old_string": "1", "new_string": "2"}] * 2),
     )
     assert len(ev.files) == 2
-    ev = a.parse(
-        None, [], claude(hook="PostToolUse", tool="Edit", file_path="a.py", old_string="x", new_string="y")
-    )
+    ev = a.parse(None, [], claude(hook="PostToolUse", tool="Edit", file_path="a.py", old_string="x", new_string="y"))
     assert ev.kind == "post-edit"
     ev = a.parse(None, [], claude(tool="Read", file_path="a.py"))
     assert ev.kind == "other"
@@ -117,9 +113,7 @@ def test_claude_bash_and_edits() -> None:
         json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": "ls"}),
         json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": 3}}),
         json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Edit", "tool_input": {"file_path": "a"}}),
-        json.dumps(
-            {"hook_event_name": "PreToolUse", "tool_name": "MultiEdit", "tool_input": {"file_path": "a"}}
-        ),
+        json.dumps({"hook_event_name": "PreToolUse", "tool_name": "MultiEdit", "tool_input": {"file_path": "a"}}),
     ],
 )
 def test_claude_unknown_payloads_raise(payload: str) -> None:
@@ -228,9 +222,7 @@ def test_broken_rule_refuses(root: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         raise RuntimeError("bug")
 
     monkeypatch.setitem(rules._REGISTRY, "bash.tmpfs", rules.Rule("bash.tmpfs", frozenset({"bash"}), boom))
-    v = rules.evaluate(
-        load(root, env=env(root)), adapters.get("claude").parse(None, [], claude(command="ls"))
-    )
+    v = rules.evaluate(load(root, env=env(root)), adapters.get("claude").parse(None, [], claude(command="ls")))
     assert v.decision == "deny" and "rule failed" in v.message
 
 
@@ -254,13 +246,9 @@ def test_unreadable_payload_is_refused_per_tool(root: Path, tmp_path: Path) -> N
 
 
 def test_payload_rule_severity(root: Path) -> None:
-    warn = run_hook(
-        "claude", None, [], "{oops", root=root, env=env(root, HARNESS_RULES__ENGINE__PAYLOAD="warn")
-    )
+    warn = run_hook("claude", None, [], "{oops", root=root, env=env(root, HARNESS_RULES__ENGINE__PAYLOAD="warn"))
     assert "systemMessage" in json.loads(warn.stdout)
-    off = run_hook(
-        "claude", None, [], "{oops", root=root, env=env(root, HARNESS_RULES__ENGINE__PAYLOAD="off")
-    )
+    off = run_hook("claude", None, [], "{oops", root=root, env=env(root, HARNESS_RULES__ENGINE__PAYLOAD="off"))
     assert (off.exit_code, off.stdout) == (0, "")
 
 
@@ -273,9 +261,7 @@ def test_invalid_configuration_holds_the_call(root: Path) -> None:
 
 
 def test_disabled_adapter_is_a_no_op(root: Path) -> None:
-    out = run_hook(
-        "codex", None, [], "{oops", root=root, env=env(root), flags=['adapters.enabled=["claude"]']
-    )
+    out = run_hook("codex", None, [], "{oops", root=root, env=env(root), flags=['adapters.enabled=["claude"]'])
     assert (out.exit_code, out.stdout, out.stderr) == (0, "", "")
 
 
