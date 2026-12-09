@@ -95,6 +95,11 @@ uv run python scripts/check.py # the gate: build current, ruff, pyright, Python 
                                # pytest, neutrality and secret scan, plugin validation, mod tests
 ```
 
+Releases: `uv run python scripts/release.py <bundle>` runs every release check (clean `main`
+equal to `origin/main`, the whole gate, an install test of the engine package) as a dry run;
+`--tag` adds the annotated tag `<bundle>/vX.Y.Z`, `--publish` pushes it and creates the GitHub
+release. Tags are never moved. Decisions: [`references/decisions/`](references/decisions/).
+
 `main` changes only through pull requests; CI runs `scripts/check.py --fast` on every PR (the steps
 that need Claude Code run in the pre-push hook). The repository applies its own policy:
 [`harness.toml`](harness.toml).

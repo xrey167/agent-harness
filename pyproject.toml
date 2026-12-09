@@ -32,3 +32,4 @@ ignore = ["S101"]
 include = ["engine/harness_policy", "scripts"]
 pythonVersion = "3.11"
 typeCheckingMode = "basic"
+extraPaths = ["scripts", "engine"]
