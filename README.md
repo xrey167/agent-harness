@@ -6,7 +6,7 @@ ties them together. Every block exists once as a source; installable plugins, th
 MCP bundles are generated from it. Project values (repository, limits, paths, roles) never live
 here: each project keeps them in its own `harness.toml`.
 
-Status: being set up. The first block, `harness-policy`, moves here next.
+Status: `harness-policy` (engine, guards, Claude Code plugin) and the `harness-pane` mod are here; `python3 scripts/build.py` builds `plugins/` and the marketplace from `bundles/`.
 
 ## Layout
 
@@ -84,3 +84,17 @@ Once the first bundle is published:
 ## License
 
 MIT, see [LICENSE](LICENSE). Contact: xrey@finx.dev
+
+## Development
+
+```sh
+uv sync --group dev            # tooling (pytest, ruff, pyright, pre-commit)
+uv run pre-commit install      # pre-commit, commit-msg and pre-push hooks
+python3 scripts/build.py       # regenerate plugins/ and the marketplace after changing a source
+uv run python scripts/check.py # the gate: build current, ruff, pyright, Python 3.11 syntax, own policy,
+                               # pytest, neutrality and secret scan, plugin validation, mod tests
+```
+
+`main` changes only through pull requests; CI runs `scripts/check.py --fast` on every PR (the steps
+that need Claude Code run in the pre-push hook). The repository applies its own policy:
+[`harness.toml`](harness.toml).

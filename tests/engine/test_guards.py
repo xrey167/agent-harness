@@ -114,9 +114,7 @@ def test_relative_keeps_paths_inside_the_root(tmp_path: Path) -> None:
 
 
 def test_guard_examples_are_checked(tmp_path: Path) -> None:
-    bad = GUARDS.replace(
-        'examples.no_match = ["guard.sh pytest", "echo pytes"]', 'examples.no_match = ["pytest"]'
-    )
+    bad = GUARDS.replace('examples.no_match = ["guard.sh pytest", "echo pytes"]', 'examples.no_match = ["pytest"]')
     (tmp_path / "harness.toml").write_text(BASE + bad, encoding="utf-8")
     with pytest.raises(ConfigError) as exc:
         check(load(tmp_path, env=env(tmp_path)))
@@ -134,7 +132,7 @@ def test_guard_rule_must_be_known_and_ids_unique(tmp_path: Path) -> None:
 
 
 def test_project_config_examples_hold() -> None:
-    project = Path(__file__).resolve().parents[3]
+    project = Path(__file__).resolve().parents[2]
     if not (project / "harness.toml").is_file():
         pytest.skip("no project configuration next to the plugin")
     check(load(project, env={"HOME": "/home/x"}))

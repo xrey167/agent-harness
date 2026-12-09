@@ -1,0 +1,7 @@
+# Built into plugins/harness-policy by scripts/build.py; the version is the engine's.
+name = "harness-policy"
+description = "Project-neutral agent harness policy: configured guards for shell commands, edits and formatting, answered from the repository's harness.toml."
+keywords = ["policy", "hooks", "guards", "harness"]
+engine = true            # engine/harness_policy → engine/, engine/bin/harness-policy → bin/
+hooks = ["policy"]       # hooks/<name>.json, merged into hooks/hooks.json
+docs = "docs/harness-policy.md"

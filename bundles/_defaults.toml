@@ -1,0 +1,5 @@
+# Values every bundle shares; a bundle may override any of them.
+author = { name = "Darius Rey", email = "xrey@finx.dev" }
+license = "MIT"
+repository = "https://github.com/xrey167/agent-harness"
+marketplace = "agent-harness"

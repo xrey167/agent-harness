@@ -6,14 +6,14 @@
   },
   "plugins": [
     {
-      "name": "harness-policy",
-      "source": "./plugins/harness-policy",
-      "description": "Project-neutral agent harness policy: configured guards for shell commands, edits and formatting, answered from the repository's harness.toml."
-    },
-    {
       "name": "harness-pane",
       "source": "./mods/harness-pane",
       "description": "A pane with the harness policy's state: worktrees with a harness.toml, their limits, running checks and open PRs"
+    },
+    {
+      "name": "harness-policy",
+      "source": "./plugins/harness-policy",
+      "description": "Project-neutral agent harness policy: configured guards for shell commands, edits and formatting, answered from the repository's harness.toml."
     }
   ]
 }

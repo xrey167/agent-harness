@@ -1,0 +1,45 @@
+# `uv run pre-commit install` once per clone installs all three hook types.
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+repos:
+  - repo: local
+    hooks:
+      - id: no-commit-to-main
+        name: no direct commits to main
+        entry: sh -c 'test "$(git branch --show-current)" != main || { echo "commit on a branch and open a PR"; exit 1; }'
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: build-current
+        name: generated plugins match their sources
+        entry: uv run --no-sync python scripts/build.py --check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --no-sync ruff format --force-exclude
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --no-sync ruff check --force-exclude
+        language: system
+        types: [python]
+      - id: policy-pre-commit
+        name: harness policy (pre-commit)
+        entry: engine/bin/harness-policy hook git pre-commit
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: policy-commit-msg
+        name: harness policy (commit-msg)
+        entry: engine/bin/harness-policy hook git commit-msg
+        language: system
+        stages: [commit-msg]
+      - id: check
+        name: scripts/check.py (the whole gate)
+        entry: uv run --no-sync python scripts/check.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

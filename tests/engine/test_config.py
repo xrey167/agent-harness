@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from harness_policy.config import ConfigError, env_layer, load, parse_value
 
-PLUGIN = Path(__file__).resolve().parents[1]
-BIN = PLUGIN / "bin" / "harness-policy"
+REPO = Path(__file__).resolve().parents[2]
+BIN = REPO / "engine" / "bin" / "harness-policy"
 OTHER = Path(__file__).parent / "fixtures" / "other-project" / "harness.toml"
 
 MINIMAL = '[project]\nname = "Demo"\nrepo = "demo/demo"\n'

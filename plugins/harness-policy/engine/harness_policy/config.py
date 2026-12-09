@@ -180,9 +180,7 @@ def flags_layer(flags: Iterable[str]) -> dict[str, Any]:
     return layer
 
 
-def _merge(
-    base: dict[str, Any], top: Mapping[str, Any], sources: dict[str, str], layer: str, prefix: str = ""
-) -> None:
+def _merge(base: dict[str, Any], top: Mapping[str, Any], sources: dict[str, str], layer: str, prefix: str = "") -> None:
     for key, value in top.items():
         dotted = f"{prefix}{key}"
         if isinstance(value, Mapping) and isinstance(base.get(key), dict):
@@ -354,9 +352,9 @@ def _guard_examples(data: Mapping[str, Any], known_rules: set[str]) -> list[str]
             continue
         where = f"guards.bash[{i}]"
         gid = guard.get("id")
-        if gid in seen:
+        if str(gid) in seen:
             errors.append(f"{where}.id: {gid!r} used twice")
-        seen.add(gid)
+        seen.add(str(gid))
         rule_id = guard.get("rule", "bash.custom")
         if rule_id not in known_rules:
             errors.append(f"{where}.rule: unknown rule id {rule_id!r}")

@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
-"""Entry point of the harness policy engine (stdlib only, no install step)."""
+"""Entry point of the harness policy engine (standard library only, no install step).
+
+Works from the source tree (engine/bin) and from a built plugin (plugins/<name>/bin, engine copied
+to plugins/<name>/engine).
+"""
 
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "engine"))
+base = Path(__file__).resolve().parent.parent
+for candidate in (base / "engine", base):
+    if (candidate / "harness_policy" / "__init__.py").is_file():
+        sys.path.insert(0, str(candidate))
+        break
 
-from harness_policy.cli import main
+from harness_policy.cli import main  # noqa: E402
 
 raise SystemExit(main())

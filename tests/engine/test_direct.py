@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-PLUGIN = Path(__file__).resolve().parents[1]
-BIN = PLUGIN / "bin" / "harness-policy"
+REPO = Path(__file__).resolve().parents[2]
+BIN = REPO / "engine" / "bin" / "harness-policy"
 BASE = '[project]\nname = "Demo"\nrepo = "demo/demo"\n'
 GUARDS = r"""
 [[guards.bash]]

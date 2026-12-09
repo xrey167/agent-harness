@@ -1,0 +1,55 @@
+# This repository's own policy: the engine it ships, applied to itself.
+[project]
+name = "agent-harness"
+repo = "xrey167/agent-harness"
+
+[identity]
+agent_trailer = "Agent"
+
+[adapters]
+enabled = ["claude", "git"]
+
+[[guards.bash]]
+id = "no-verify"
+rule = "bash.no_verify"
+pattern = '\bgit (?:-c \S+ )*(?:commit|push|merge|rebase|cherry-pick|am)\b[^;&|]*\s(?:--no-verify\b|-n\b(?!\S))'
+decision = "deny"
+message = "skipping git hooks bypasses the checks"
+suggest = "fix what the hook reports"
+examples.match = ["git commit --no-verify -m x", "git push --no-verify", "git commit -n -m x"]
+examples.no_match = ["git commit -m 'no-verify docs'", "git log -n 5"]
+
+[[guards.bash]]
+id = "force-push"
+rule = "bash.force_push"
+pattern = '\bgit push\b[^;&|]*\s(?:--force(?!-with-lease|-if-includes)\b|-f\b|\+\S+)'
+decision = "deny"
+message = "plain force push can drop someone else's commits"
+suggest = "git push --force-with-lease (own branches only)"
+examples.match = ["git push --force origin x", "git push -f"]
+examples.no_match = ["git push --force-with-lease origin x"]
+
+[[guards.bash]]
+id = "push-default-branch"
+pattern = '\bgit push\b(?:[^;&|]*\s)?(?:\S+:)?(?:refs/heads/)?${git.default_branch}(?![\w/.-])'
+decision = "deny"
+message = "the default branch changes only through a pull request"
+suggest = "push a branch and open a PR"
+examples.match = ["git push origin main", "git push origin HEAD:main"]
+examples.no_match = ["git push origin ah-1/layout", "git push origin main-fix"]
+
+[[guards.edit]]
+glob = "plugins/**"
+generator = "python3 scripts/build.py"
+
+[[guards.edit]]
+glob = ".claude-plugin/marketplace.json"
+generator = "python3 scripts/build.py"
+
+[[guards.edit]]
+glob = "uv.lock"
+reason = "lock files change only through uv"
+
+[[format.rules]]
+glob = "*.py"
+command = "uv run --no-sync ruff format --force-exclude {file}"
