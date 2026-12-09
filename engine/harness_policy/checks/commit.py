@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -206,27 +205,9 @@ def agent_identity(config: Config, event: Event) -> Verdict | None:
     return None
 
 
-def _git_dir(root: Path) -> Path | None:
-    try:
-        out = subprocess.run(
-            ["git", "rev-parse", "--absolute-git-dir"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return Path(out.stdout.strip()) if out.returncode == 0 and out.stdout.strip() else None
-
-
 def issue_cache(config: Config) -> set[int] | None:
-    """Issue numbers from ``<git-dir>/harness/issues.json`` (``{"issues": [..]}``); None when there is none."""
-    git_dir = _git_dir(config.root)
-    if git_dir is None:
-        return None
-    path = git_dir / "harness" / "issues.json"
+    """Issue numbers from ``gates.issue_cache`` (``{"issues": [..]}``); None when there is none."""
+    path = Path(str(config.get("gates.issue_cache")))
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

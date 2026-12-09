@@ -116,7 +116,7 @@ name at any depth. Turning one rule down: `HARNESS_RULES__BASH__HEAVY=warn` or `
   `identity.agent_trailer` names a known role (`roles.source` globs plus `roles.extra`), and the
   co-author line is present when `identity.coauthor_name`/`coauthor_email` are set.
 - `commit.refs`: `#N`, `owner/repo#N` or `openspec/changes/<id>[#task]`. A change must exist; an issue
-  must be in the cache at `<git-dir>/harness/issues.json` when there is one (form only without it).
+  must be in the issue cache (`gates.issue_cache`) when there is one (form only without it).
 
 `HARNESS_OVERRIDE=<reason> git commit …` lets a refused message through and appends
 `Policy-Override: <reason>` to it, so the override stays in history; an empty reason is refused.

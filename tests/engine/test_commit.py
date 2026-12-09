@@ -139,9 +139,7 @@ def test_refs_form_and_openspec(root: Path) -> None:
 
 
 def test_unknown_issue_against_the_cache(root: Path) -> None:
-    cache = root / ".git" / "harness"
-    cache.mkdir()
-    (cache / "issues.json").write_text(json.dumps({"issues": [12, 13]}), encoding="utf-8")
+    (root / ".git" / "harness-issues.json").write_text(json.dumps({"issues": [12, 13]}), encoding="utf-8")
     err = refused(root, "feat: x\n\nTest: t\nDocs: d\nRefs: #99\n")
     assert "issue #99 is not in the issue cache" in err and "harness-policy pr-status" in err
     out, _ = hook(root, GOOD)  # #12 is cached
