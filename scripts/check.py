@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "engine" / "bin" / "harness-policy"
+SCAFFOLD = ROOT / "tools" / "harness-scaffold" / "bin" / "harness-scaffold"
 NEUTRAL = ROOT / "scripts" / "neutrality.toml"
 
 Result = tuple[str, str]  # (status, detail): ok | fail | skip
@@ -123,6 +124,7 @@ def steps(fast: bool) -> list[tuple[str, Callable[[], Result]]]:
         ("python 3.11 syntax", oldest_python),
         ("own policy config", lambda: run([py, str(ENGINE), "config", "check"])),
         ("pytest", lambda: run([py, "-m", "pytest", "-q"])),
+        ("instruction files", lambda: run([py, str(SCAFFOLD), "check", "--strict"])),
         ("openspec validate", openspec_validate),
         ("neutrality", neutrality),
         ("secrets", secrets),

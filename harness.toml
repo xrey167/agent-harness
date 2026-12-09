@@ -53,3 +53,7 @@ reason = "lock files change only through uv"
 [[format.rules]]
 glob = "*.py"
 command = "uv run --no-sync ruff format --force-exclude {file}"
+
+[[guards.edit]]
+glob = "tools/*/*/templates/**"
+generator = "python3 scripts/build.py"
