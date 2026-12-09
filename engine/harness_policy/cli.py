@@ -8,10 +8,13 @@
     harness-policy ... bash COMMAND                    (would the guards let this command through?)
     harness-policy ... edit PATH...                    (may an agent edit these files?)
     harness-policy ... format PATH...                  (run the configured formatters on these files)
+    harness-policy ... gate run [--full]               (the configured check; a green run writes the marker)
+    harness-policy ... gate status                     (does the marker count for the current head?)
 
 Exit codes of `config`: 0 fine, 1 invalid configuration, 2 usage error. `hook` exits as the
 adapter's protocol says (see adapters/). `bash`, `edit`, `format`: 0 allowed (a warning goes to
 stderr), 1 refused, 2 usage error or invalid configuration, 3 needs the user's approval.
+`gate run` exits with the check's status (2 when none is configured); `gate status` 0 green, 1 not.
 """
 
 from __future__ import annotations
@@ -64,6 +67,11 @@ def _parser() -> argparse.ArgumentParser:
     ):
         direct = sub.add_parser(name, help=help_text)
         direct.add_argument("paths", nargs="+", metavar="PATH")
+    gate_p = sub.add_parser("gate", help="run the configured check or show its marker")
+    gate_sub = gate_p.add_subparsers(dest="action", required=True)
+    gate_run = gate_sub.add_parser("run", help="run gates.check_changed (or gates.check) under gates.heavy_guard")
+    gate_run.add_argument("--full", action="store_true", help="prefer gates.check")
+    gate_sub.add_parser("status", help="does the marker count for the current head?")
     bash = sub.add_parser("bash", help="would the configured guards let this command through?")
     bash.add_argument("words", nargs="+", metavar="COMMAND", help="the command line (quote it, or put it after --)")
     return p
@@ -94,6 +102,27 @@ def _direct(args: argparse.Namespace) -> int:
         label = {"warn": "warning", "deny": "refused", "ask": "needs approval"}[verdict.decision]
         print(f"{label}: {verdict.text()}", file=sys.stderr if verdict.decision == "warn" else sys.stdout)
     return EXIT[verdict.decision]
+
+
+def _gate(args: argparse.Namespace) -> int:
+    from harness_policy import gate
+
+    try:
+        config = load(args.root, flags=args.flags, config_path=args.config)
+        if args.action == "status":
+            print(gate.describe(config))
+            return 0 if gate.marker_counts_for(config, gate.head(config.root).sha) else 1
+        code, cmd = gate.run(config, full=args.full)
+    except ConfigError as exc:
+        print("harness-policy: invalid configuration", file=sys.stderr)
+        for err in exc.errors:
+            print(f"  {err}", file=sys.stderr)
+        return 2
+    except gate.GateError as exc:
+        print(f"harness-policy: {exc}", file=sys.stderr)
+        return 2
+    print(f"{'green' if code == 0 else f'failed (exit {code})'}: {cmd}", file=sys.stderr)
+    return code
 
 
 def _render(config: Any, *, check_only: bool) -> int:
@@ -131,6 +160,8 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command in KINDS:
         return _direct(args)
+    if args.command == "gate":
+        return _gate(args)
     if args.command == "hook":
         # Git gives a payload on stdin only to pre-push; reading it for any other git hook would wait on
         # whatever stdin the caller left open.

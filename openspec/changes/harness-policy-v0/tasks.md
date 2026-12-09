@@ -27,7 +27,7 @@
 
 ## 4. Git workflow rules
 
-- [ ] 4.1 Check marker written after a green `gates.check`/`gates.check_changed` (`harness-policy gate run`); `pre-push` rule using it, running `gates.check_changed` under `gates.heavy_guard` when missing; tests in `tests/engine/test_push.py`
+- [x] 4.1 Check marker written after a green `gates.check`/`gates.check_changed` (`harness-policy gate run`); `pre-push` rule using it, running `gates.check_changed` under `gates.heavy_guard` when missing; tests in `tests/engine/test_push.py` (verified 2026-12-09: `uv run pytest tests/engine/test_push.py`, 15 passed: marker bound to SHA and tree, new commit and changed tracked file void it, push with marker skips the check, push without runs it, failing check refused naming the command, other branch and dirty tree refused, deletions pass, worktrees keep their own marker, heavy_guard wrapping, CLI `gate run`/`gate status`)
 - [x] 4.2 `commit-msg` rules: subject/type/scope, required trailers and `none` reasons, forbidden attribution, agent trailer and co-author line for agent sessions, `Refs:` against the issue cache, override trailer; tests in `tests/engine/test_commit.py` (verified 2026-12-09: `uv run pytest tests/engine/test_commit.py`, 19 passed; the last 15 non-merge commits of main replayed through `hook git commit-msg`, 14 pass, 1 refused for a 78-character subject)
 - [ ] 4.3 `pre-commit` content rules: tests with code, changelog for configured types, code map for structural paths, debug leftovers per glob, one OpenSpec change per commit, layer-span warning; tests
 - [ ] 4.4 `pr-status` and the issue cache (`project.issue_tracker`, first `github`); PR limits and role label in the PR-creation guard; stale report; tests with a recorded fake `gh` in `tests/engine/test_pr.py`
