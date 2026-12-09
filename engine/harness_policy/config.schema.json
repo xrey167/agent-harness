@@ -185,6 +185,28 @@
             "type": "string"
           }
         },
+        "test_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "code_globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "test_globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "test_trailer": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
+        },
         "debug_patterns": {
           "type": "object",
           "additionalProperties": {
