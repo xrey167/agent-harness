@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from build import engine_version, load_bundles  # noqa: E402
+from build import engine_version, load_bundles, package_version  # noqa: E402
 
 
 class ReleaseError(Exception):
@@ -50,6 +50,8 @@ def bundle_version(name: str) -> tuple[dict, str]:
     if name not in bundles:
         raise ReleaseError(f"unknown bundle {name!r} (known: {', '.join(sorted(bundles))})")
     bundle = bundles[name]
+    if bundle.get("tool"):
+        return bundle, package_version(ROOT / bundle["tool"])
     if bundle.get("source"):
         manifest = json.loads((ROOT / bundle["source"] / ".claude-plugin" / "plugin.json").read_text())
         return bundle, manifest["version"]
@@ -69,29 +71,35 @@ def preflight(branch: str) -> str:
     return head
 
 
-def install_test(version: str) -> None:
-    """Build the engine package and install it into a fresh environment, as a project would."""
+def install_target(bundle: dict) -> tuple[str, str, list[str]] | None:
+    """(package folder, command, smoke-test arguments run in a throwaway project) or None for plugins only."""
+    if bundle.get("engine"):
+        return "engine", "harness-policy", ["config", "check"]
+    if bundle.get("tool"):
+        return bundle["tool"], bundle["command"], ["check"]
+    return None
+
+
+def install_test(package: str, command: str, smoke: list[str], version: str) -> None:
+    """Build the package and install it into a fresh environment, as a project would."""
     with tempfile.TemporaryDirectory(prefix="ah-release-") as tmp:
         dist = Path(tmp) / "dist"
-        step("build engine package", ["uv", "build", "--quiet", "--out-dir", str(dist), str(ROOT / "engine")])
+        step(f"build {package}", ["uv", "build", "--quiet", "--wheel", "--out-dir", str(dist), str(ROOT / package)])
         wheels = sorted(dist.glob("*.whl"))
         if len(wheels) != 1:
             raise ReleaseError(f"expected one wheel, got {[w.name for w in wheels]}")
         venv = Path(tmp) / "venv"
         step("fresh environment", ["uv", "venv", "--quiet", "--python", "3.11", str(venv)])
-        step(
-            "install wheel",
-            ["uv", "pip", "install", "--quiet", "--python", str(venv / "bin" / "python"), str(wheels[0])],
-        )
-        got = step("installed --version", [str(venv / "bin" / "harness-policy"), "--version"])
-        if got != f"harness-policy {version}":
-            raise ReleaseError(f"installed engine says {got!r}, expected version {version}")
+        python = str(venv / "bin" / "python")
+        step("install wheel", ["uv", "pip", "install", "--quiet", "--python", python, str(wheels[0])])
+        exe = str(venv / "bin" / command)
+        got = step("installed --version", [exe, "--version"])
+        if got != f"{command} {version}":
+            raise ReleaseError(f"installed {command} says {got!r}, expected version {version}")
         project = Path(tmp) / "project"
         project.mkdir()
         (project / "harness.toml").write_text('[project]\nname = "release-test"\n', encoding="utf-8")
-        step(
-            "installed config check", [str(venv / "bin" / "harness-policy"), "--root", str(project), "config", "check"]
-        )
+        step(f"installed {' '.join(smoke)}", [exe, "--root", str(project), *smoke])
 
 
 def main() -> int:
@@ -112,8 +120,9 @@ def main() -> int:
         if shutil.which("claude") is None:
             raise ReleaseError("a release runs the whole gate, which needs Claude Code (claude) on PATH")
         step("whole gate", [sys.executable, "scripts/check.py"])
-        if bundle.get("engine"):
-            install_test(version)
+        target = install_target(bundle)
+        if target:
+            install_test(*target, version)
         if not args.tag:
             print(f"dry run ok: would tag {tag} at {head[:12]}")
             return 0
@@ -121,7 +130,10 @@ def main() -> int:
         print(f"tagged {tag} at {head[:12]}")
         if args.publish:
             git("push", "origin", f"refs/tags/{tag}")
-            notes = f'{args.bundle} {version}\n\nInstall the engine:\n\n```sh\nuv tool install "git+https://github.com/xrey167/agent-harness@{tag}#subdirectory=engine"\n```\n'
+            notes = f"{args.bundle} {version}\n"
+            if target:
+                source = f"git+https://github.com/xrey167/agent-harness@{tag}#subdirectory={target[0]}"
+                notes += f'\nInstall:\n\n```sh\nuv tool install "{source}"\n```\n'
             step(
                 "GitHub release",
                 [

@@ -1,0 +1,5 @@
+# A command-line tool, released on its own tag and installed with `uv tool install`; not a plugin, not in the
+# marketplace. Its templates are instructions/templates, copied into the package by scripts/build.py.
+name = "harness-scaffold"
+tool = "tools/harness-scaffold"
+command = "harness-scaffold"

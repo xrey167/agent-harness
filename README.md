@@ -95,6 +95,10 @@ uv run python scripts/check.py # the gate: build current, ruff, pyright, Python 
                                # pytest, neutrality and secret scan, plugin validation, mod tests
 ```
 
+Instruction files: `harness-scaffold` (`tools/harness-scaffold`, templates in `instructions/templates/`) writes
+`AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, `REVIEW.md` and path-scoped rules into a project and checks them; see
+[`instructions/README.md`](instructions/README.md).
+
 Releases: `uv run python scripts/release.py <bundle>` runs every release check (clean `main`
 equal to `origin/main`, the whole gate, an install test of the engine package) as a dry run;
 `--tag` adds the annotated tag `<bundle>/vX.Y.Z`, `--publish` pushes it and creates the GitHub

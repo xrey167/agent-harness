@@ -17,7 +17,7 @@ addopts = "-p no:cacheprovider"
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = ["plugins"]  # generated from engine/
+extend-exclude = ["plugins", "tools/*/*/templates"]  # generated copies
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "RUF", "T20"]
@@ -27,9 +27,10 @@ ignore = ["S101"]
 "tests/**" = ["S603", "S607", "S108"]
 "engine/**" = ["T20", "S603", "S607"]
 "scripts/**" = ["T20", "S603", "S607"]
+"tools/**" = ["T20", "S603", "S607"]
 
 [tool.pyright]
-include = ["engine/harness_policy", "scripts"]
+include = ["engine/harness_policy", "scripts", "tools/harness-scaffold/harness_scaffold"]
 pythonVersion = "3.11"
 typeCheckingMode = "basic"
-extraPaths = ["scripts", "engine"]
+extraPaths = ["scripts", "engine", "tools/harness-scaffold"]
