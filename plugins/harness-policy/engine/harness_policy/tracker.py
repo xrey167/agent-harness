@@ -94,6 +94,21 @@ class GitHub:
             raise TrackerError(f"PR #{number}: unexpected answer")
         return data
 
+    def merge(self, number: int, method: str, sha: str) -> dict[str, Any]:
+        data = self.api(f"repos/{self.repo}/pulls/{number}/merge", "PUT", {"merge_method": method, "sha": sha})
+        return data if isinstance(data, dict) else {}
+
+    def delete_branch(self, ref: str) -> None:
+        self.api(f"repos/{self.repo}/git/refs/heads/{ref}", "DELETE")
+
+    def retarget(self, number: int, base: str) -> str:
+        """Set the PR's base and read it back; returns the base the tracker now reports."""
+        self.api(f"repos/{self.repo}/pulls/{number}", "PATCH", {"base": base})
+        return str(self.pr(number)["base"]["ref"])
+
+    def comment(self, issue: int, body: str) -> None:
+        self.api(f"repos/{self.repo}/issues/{issue}/comments", "POST", {"body": body})
+
     def issue_numbers(self) -> list[int]:
         """Every issue and PR number, open or closed (a reference may name a closed one)."""
         return sorted(int(raw["number"]) for raw in self._pages(f"repos/{self.repo}/issues?state=all"))

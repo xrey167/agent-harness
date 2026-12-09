@@ -11,12 +11,14 @@
     harness-policy ... gate run [--full]               (the configured check; a green run writes the marker)
     harness-policy ... gate status                     (does the marker count for the current head?)
     harness-policy ... pr-status [--json]              (open PRs, stale ones; refreshes the issue cache)
+    harness-policy ... pr-merge N [--dry-run]          (the merge gate: check, merge, clean up)
 
 Exit codes of `config`: 0 fine, 1 invalid configuration, 2 usage error. `hook` exits as the
 adapter's protocol says (see adapters/). `bash`, `edit`, `format`: 0 allowed (a warning goes to
 stderr), 1 refused, 2 usage error or invalid configuration, 3 needs the user's approval.
 `gate run` exits with the check's status (2 when none is configured); `gate status` 0 green, 1 not.
 `pr-status` 0, 1 when a PR is stale or has conflicts, 2 when the tracker cannot be read.
+`pr-merge` 0 merged (or would merge), 1 refused, 2 the tracker or git failed.
 """
 
 from __future__ import annotations
@@ -76,6 +78,9 @@ def _parser() -> argparse.ArgumentParser:
     gate_sub.add_parser("status", help="does the marker count for the current head?")
     prs = sub.add_parser("pr-status", help="open PRs with role, marker, age, conflicts; refresh the issue cache")
     prs.add_argument("--json", action="store_true", help="one JSON list of PRs")
+    prm = sub.add_parser("pr-merge", help="the merge gate: check the PR, merge it, clean up after it")
+    prm.add_argument("number", type=int)
+    prm.add_argument("--dry-run", action="store_true", help="check only")
     bash = sub.add_parser("bash", help="would the configured guards let this command through?")
     bash.add_argument("words", nargs="+", metavar="COMMAND", help="the command line (quote it, or put it after --)")
     return p
@@ -151,6 +156,30 @@ def _pr_status(args: argparse.Namespace) -> int:
     return 1 if any(r.stale or r.conflicts == "yes" for r in rows) else 0
 
 
+def _pr_merge(args: argparse.Namespace) -> int:
+    from harness_policy import gate, merge, tracker
+
+    try:
+        config = load(args.root, flags=args.flags, config_path=args.config)
+        report = merge.merge(config, args.number, dry_run=args.dry_run)
+    except ConfigError as exc:
+        print("harness-policy: invalid configuration", file=sys.stderr)
+        for err in exc.errors:
+            print(f"  {err}", file=sys.stderr)
+        return 2
+    except merge.Refused as exc:
+        print(f"harness-policy: merge gate refused #{args.number}:", file=sys.stderr)
+        for reason in exc.reasons:
+            print(f"  - {reason}", file=sys.stderr)
+        return 1
+    except (tracker.TrackerError, gate.GateError) as exc:
+        print(f"harness-policy: {exc}", file=sys.stderr)
+        return 2
+    for note in report.notes:
+        print(note)
+    return 0
+
+
 def _render(config: Any, *, check_only: bool) -> int:
     from harness_policy import render
 
@@ -190,6 +219,8 @@ def main(argv: list[str] | None = None) -> int:
         return _gate(args)
     if args.command == "pr-status":
         return _pr_status(args)
+    if args.command == "pr-merge":
+        return _pr_merge(args)
     if args.command == "hook":
         # Git gives a payload on stdin only to pre-push; reading it for any other git hook would wait on
         # whatever stdin the caller left open.
