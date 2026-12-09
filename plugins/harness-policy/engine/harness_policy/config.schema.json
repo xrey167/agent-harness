@@ -1,0 +1,511 @@
+{
+  "$comment": "Schema of the resolved harness configuration (defaults + project + local + env + flags). Subset of JSON Schema, see schema.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["project", "identity", "roles", "git", "commit", "pr", "gates", "rules"],
+  "properties": {
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "repo"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string",
+          "pattern": "^$|^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "issue_tracker": {
+          "type": "string",
+          "enum": ["github", "none"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "de"]
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent_trailer": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
+        },
+        "coauthor_name": {
+          "type": "string"
+        },
+        "coauthor_email": {
+          "type": "string",
+          "pattern": "^$|^[^@\\s]+@[^@\\s]+$"
+        },
+        "forbidden_attribution": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "override_env": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "override_trailer": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
+        },
+        "role_env": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "agent_env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            }
+          }
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "extra": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          }
+        },
+        "human": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "remote": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default_branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "merge_method": {
+          "type": "string",
+          "enum": ["merge", "squash", "rebase"]
+        },
+        "delete_branch_on_merge": {
+          "type": "boolean"
+        },
+        "protected_branches": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "commit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]+$"
+          }
+        },
+        "scope_pattern": {
+          "type": "string"
+        },
+        "scope_required": {
+          "type": "boolean"
+        },
+        "subject_max": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 200
+        },
+        "required_trailers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
+          }
+        },
+        "none_allowed_for": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "debug_patterns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "warn_span_over": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "globs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "changelog": {
+          "type": "string"
+        },
+        "changelog_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "codemap": {
+          "type": "string"
+        },
+        "structural_globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "pr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_open_per_role": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_open_total": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stale_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "role_label": {
+          "type": "string",
+          "pattern": "\\{role\\}"
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "type": "string"
+        },
+        "check_changed": {
+          "type": "string"
+        },
+        "heavy_guard": {
+          "type": "string"
+        },
+        "marker_name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "lock_dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "merge_lock": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issue_cache": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "guards": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bash": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "pattern", "decision", "message"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.-]+$"
+              },
+              "rule": {
+                "type": "string",
+                "pattern": "^bash\\.[a-z_]+$"
+              },
+              "pattern": {
+                "type": "string",
+                "minLength": 1
+              },
+              "decision": {
+                "type": "string",
+                "enum": ["deny", "ask", "allow", "warn"]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              },
+              "suggest": {
+                "type": "string"
+              },
+              "examples": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "match": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "no_match": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "codex_prefixes": {
+                "type": "array",
+                "items": {
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "edit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["glob"],
+            "properties": {
+              "glob": {
+                "type": "string",
+                "minLength": 1
+              },
+              "generator": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["glob", "command"],
+            "properties": {
+              "glob": {
+                "type": "string",
+                "minLength": 1
+              },
+              "command": {
+                "type": "string",
+                "pattern": "\\{file\\}"
+              },
+              "exclude": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "root": {
+          "type": "string"
+        },
+        "git_dir": {
+          "type": "string"
+        },
+        "git_common_dir": {
+          "type": "string"
+        },
+        "tmpfs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "worktree_root": {
+          "type": "string"
+        },
+        "scratch": {
+          "type": "string"
+        }
+      }
+    },
+    "openspec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "default_schema": {
+          "type": "string"
+        },
+        "verified_schema": {
+          "type": "string"
+        },
+        "issue_line": {
+          "type": "string"
+        },
+        "evidence_pattern": {
+          "type": "string"
+        },
+        "live_markers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hygiene_stale_days": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "workflow": {
+          "type": "string"
+        },
+        "paths_ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "on_demand_label": {
+          "type": "string"
+        }
+      }
+    },
+    "adapters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["claude", "codex", "git"]
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "enum": ["off", "warn", "error"]
+        }
+      }
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "codex_rules": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
