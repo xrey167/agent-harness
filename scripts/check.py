@@ -98,6 +98,12 @@ def mod_tests() -> Result:
     return "ok", ""
 
 
+def openspec_validate() -> Result:
+    if shutil.which("openspec") is None:
+        return "skip", "openspec not installed"
+    return run(["openspec", "validate", "--all", "--strict", "--no-interactive"])
+
+
 def oldest_python() -> Result:
     """The engine promises Python 3.11: compile it with 3.11 (f-string rules changed in 3.12)."""
     if shutil.which("uv") is None:
@@ -117,6 +123,7 @@ def steps(fast: bool) -> list[tuple[str, Callable[[], Result]]]:
         ("python 3.11 syntax", oldest_python),
         ("own policy config", lambda: run([py, str(ENGINE), "config", "check"])),
         ("pytest", lambda: run([py, "-m", "pytest", "-q"])),
+        ("openspec validate", openspec_validate),
         ("neutrality", neutrality),
         ("secrets", secrets),
     ]
