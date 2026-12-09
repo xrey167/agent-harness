@@ -1,6 +1,6 @@
 {
   "name": "harness-policy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Project-neutral agent harness policy: configured guards for shell commands, edits and formatting, answered from the repository's harness.toml.",
   "author": {
     "name": "Darius Rey",

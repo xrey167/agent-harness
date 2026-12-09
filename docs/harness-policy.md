@@ -220,7 +220,7 @@ A project enables it for everyone in its committed `.claude/settings.json`, pinn
 ```json
 {
   "extraKnownMarketplaces": {
-    "agent-harness": { "source": { "source": "github", "repo": "xrey167/agent-harness", "ref": "harness-policy/v0.1.0" } }
+    "agent-harness": { "source": { "source": "github", "repo": "xrey167/agent-harness", "ref": "harness-policy/v0.2.0" } }
   },
   "enabledPlugins": { "harness-policy@agent-harness": true }
 }
@@ -229,5 +229,5 @@ A project enables it for everyone in its committed `.claude/settings.json`, pinn
 The plugin's hooks call `bin/harness-policy hook claude` before every Bash call and edit, after
 every edit (formatting) and at session start. A project without `harness.toml` is left alone.
 Git hooks and `config render` need the engine outside Claude Code too:
-`uv tool install "git+https://github.com/xrey167/agent-harness@harness-policy/v0.1.0#subdirectory=engine"`.
+`uv tool install "git+https://github.com/xrey167/agent-harness@harness-policy/v0.2.0#subdirectory=engine"`.
 While developing the engine: `python3 scripts/build.py`, then `claude --plugin-dir plugins/harness-policy`.
