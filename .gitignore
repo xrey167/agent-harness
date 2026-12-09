@@ -40,3 +40,7 @@ harness.local.toml
 evals/**/runs/
 .coverage
 htmlcov/
+
+# Types the Claude Code engine lays into a loaded mod
+mods/*/.claude-plugin/types/
+mods/*/tsconfig.json

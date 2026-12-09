@@ -1,0 +1,43 @@
+# A second, unrelated project: proves the engine takes every value from configuration.
+[project]
+name = "Acme Ledger"
+repo = "acme/ledger"
+language = "de"
+
+[identity]
+agent_trailer = "Acme-Bot"
+coauthor_name = "Acme Bots"
+coauthor_email = "4242+acme-bots@users.noreply.github.com"
+forbidden_attribution = ['(?i)^co-authored-by:.*@vendor\.example']
+
+[roles]
+source = ["agents/*.yaml"]
+extra = ["planner"]
+human = "maintainer"
+
+[git]
+remote = "upstream"
+default_branch = "trunk"
+merge_method = "squash"
+
+[commit]
+types = ["feat", "fix", "docs"]
+subject_max = 60
+required_trailers = ["Ticket"]
+
+[pr]
+max_open_per_role = 1
+max_open_total = 2
+stale_days = 3
+role_label = "bot/{role}"
+
+[gates]
+check = "make check"
+lock_dir = "${paths.root}/.locks"
+
+[adapters]
+enabled = ["git"]
+
+[rules.commit]
+changelog = "off"
+codemap = "off"
