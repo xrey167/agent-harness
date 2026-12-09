@@ -121,6 +121,20 @@ name at any depth. Turning one rule down: `HARNESS_RULES__BASH__HEAVY=warn` or `
 `HARNESS_OVERRIDE=<reason> git commit …` lets a refused message through and appends
 `Policy-Override: <reason>` to it, so the override stays in history; an empty reason is refused.
 
+## Check marker and push gate
+
+`harness-policy gate run` runs `gates.check_changed` (`--full`: `gates.check`) at the project root,
+wrapped in `gates.heavy_guard` (with `{command}` in it the command goes there, otherwise it is
+appended). A green run on a head with no changed tracked file writes `<git-dir>/${gates.marker_name}`
+with the head SHA, its tree, the command and the time. `harness-policy gate status` says whether the
+marker counts: only for that SHA while no tracked file differs. Worktrees have their own git dir and
+so their own marker.
+
+`harness-policy hook git pre-push` (rule `push.check_marker`) lets a push through when the pushed SHA
+has a counting marker. Without one, it runs the check once and pushes only when it passes. A pushed
+branch other than the checked-out head, or changed tracked files, are refused with what to do. With
+no check configured the rule does nothing.
+
 ## Rendered tool files
 
 `harness-policy config render` writes the files of the enabled adapters from the same
