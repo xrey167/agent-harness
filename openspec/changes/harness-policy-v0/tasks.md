@@ -36,7 +36,7 @@
 
 ## 5. Spec verification
 
-- [ ] 5.1 Shipped `verified` OpenSpec schema (design test strategy, tasks with test/docs/changelog/code-map tasks, `verification` artifact) and its installation under `openspec.verified_schema`; validate with fixture changes
+- [x] 5.1 Shipped `verified` OpenSpec schema (design test strategy, tasks with test/docs/changelog/code-map tasks, `verification` artifact) and its installation under `openspec.verified_schema`; validate with fixture changes (verified 2026-12-09: `engine/harness_policy/openspec_schemas/verified/`, installed by `config render` as `<openspec.dir>/schemas/<verified_schema>/` with the project's values; tests/engine/test_openspec_schema.py 6 passed, incl. OpenSpec 2.2.0 `schema validate` and a fixture change getting five artifacts)
 - [ ] 5.2 `openspec-verify <change>` subcommand (`--run` through `gates.heavy_guard`); tests with fixture changes
 - [ ] 5.3 Tick guard (evidence pattern, live markers, earlier ticks untouched) and archive guard; tests
 - [ ] 5.4 `openspec validate --strict` and verify for touched changes as a gate step a project calls from `gates.check`; default-schema changes warn; tests

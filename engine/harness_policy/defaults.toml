@@ -95,7 +95,8 @@ codex_hook_command = "harness-policy hook codex"
 [openspec]
 dir = "openspec"
 default_schema = "spec-driven"
-verified_schema = ""
+verified_schema = ""     # set to install the shipped verified schema under this name (`config render`)
+diagrams = false         # verified schema: design.md also requires code map, data flow and process flow
 issue_line = '^Issue: #\d+'
 evidence_pattern = '\((verified|evidence) \d{4}-\d{2}-\d{2}: [^)]+\)'
 live_markers = ["live", "owner"]
