@@ -85,6 +85,10 @@ tmpfs = ["/tmp"]
 worktree_root = ""
 scratch = ""
 
+[render]
+# Files `harness-policy config render` writes, relative to the project root (enabled adapters only).
+codex_rules = ".codex/rules/project.rules"
+
 [openspec]
 dir = "openspec"
 default_schema = "spec-driven"

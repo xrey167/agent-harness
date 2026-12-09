@@ -3,6 +3,7 @@
     harness-policy [--root DIR] [--config FILE] [--set KEY=VALUE ...] config show [--json] [KEY]
     harness-policy ... config get KEY
     harness-policy ... config check
+    harness-policy ... config render [--check]         (tool configuration files of the enabled adapters)
     harness-policy ... hook ADAPTER [HOOK] [ARGS...]   (payload on stdin; answer in the tool's protocol)
     harness-policy ... bash COMMAND                    (would the guards let this command through?)
     harness-policy ... edit PATH...                    (may an agent edit these files?)
@@ -22,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from harness_policy import VERSION
-from harness_policy.config import ConfigError, load
+from harness_policy.config import ConfigError, check, load
 from harness_policy.hooks import check_direct, run_hook
 from harness_policy.model import Kind
 
@@ -52,6 +53,8 @@ def _parser() -> argparse.ArgumentParser:
     get = cfg_sub.add_parser("get", help="one value (strings plain, others as JSON)")
     get.add_argument("key")
     cfg_sub.add_parser("check", help="validate; exit 1 and name every bad key")
+    rnd = cfg_sub.add_parser("render", help="write the tool configuration files of the enabled adapters")
+    rnd.add_argument("--check", action="store_true", help="write nothing; exit 1 when a file has drifted")
 
     hook = sub.add_parser("hook", help="answer one hook call of a tool (payload on stdin)")
     hook.add_argument("adapter", help="claude, codex or git")
@@ -97,6 +100,35 @@ def _direct(args: argparse.Namespace) -> int:
     return EXIT[verdict.decision]
 
 
+def _render(config: Any, *, check_only: bool) -> int:
+    from harness_policy import render
+
+    try:
+        check(config)
+    except ConfigError as exc:
+        print("harness-policy: invalid configuration", file=sys.stderr)
+        for err in exc.errors:
+            print(f"  {err}", file=sys.stderr)
+        return 1
+    files = render.render(config)
+    rel = {p: p.relative_to(config.root).as_posix() for p in files}
+    problems = render.verify_with_tools(files)
+    for problem in problems:
+        print(f"harness-policy: {problem}", file=sys.stderr)
+    if check_only:
+        stale = render.drift(files)
+        for path in stale:
+            print(
+                f"harness-policy: {rel[path]} is stale; run `harness-policy config render`", file=sys.stderr
+            )
+        if not stale and not problems:
+            print(f"rendered files up to date ({', '.join(rel.values()) or 'none'})")
+        return 1 if stale or problems else 0
+    for path in render.write(files):
+        print(f"wrote {rel[path]}")
+    return 1 if problems else 0
+
+
 def _fmt(value: Any) -> str:
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
 
@@ -134,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
             files = ", ".join(f"{k}={v}" for k, v in config.files.items() if v)
             print(f"configuration ok ({files})")
             return 0
+        if args.action == "render":
+            return _render(config, check_only=args.check)
         if args.action == "get":
             try:
                 print(_fmt(config.get(args.key)))

@@ -100,3 +100,19 @@ Every guard is configuration; the engine knows no command, path or tool.
 
 Globs: `*` within one path part, `**` across parts, `?`, `{a,b}`; a glob without `/` matches the file
 name at any depth. Turning one rule down: `HARNESS_RULES__BASH__HEAVY=warn` or `[rules.bash] heavy = "off"`.
+
+## Rendered tool files
+
+`harness-policy config render` writes the files of the enabled adapters from the same
+configuration; `--check` writes nothing and exits 1 when one has drifted. `tools/harness/sync-codex.py`
+(and its `--check`) runs it after the Codex copy.
+
+| Adapter | File (`[render]`) | Content |
+|---|---|---|
+| codex | `codex_rules` | one `prefix_rule` per `codex_prefixes` item of a bash guard whose rule is `error` (deny → `forbidden`, ask → `prompt`), with the guard's examples as `match`/`not_match` |
+
+A token prefix is coarser than a regular expression, so a guard opts in with
+`codex_prefixes = [["git", "push", ["--force", "-f"]]]` (a list element is a set of alternatives).
+`config check` refuses a prefix that hits one of the guard's `no_match` examples; when `codex` is
+installed, `config render` lets `codex execpolicy` load the file and run its examples too.
+Claude Code needs no rendered file: the plugin's own hooks call the engine.

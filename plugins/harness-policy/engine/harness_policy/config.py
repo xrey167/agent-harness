@@ -345,6 +345,8 @@ def _regex_values(data: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 def _guard_examples(data: Mapping[str, Any], known_rules: set[str]) -> list[str]:
     """Each bash guard names a known rule, its id is unique, and its examples match as stated."""
+    from harness_policy.render import prefix_errors
+
     errors: list[str] = []
     seen: set[str] = set()
     for i, guard in enumerate(data.get("guards", {}).get("bash", []) or []):
@@ -362,6 +364,7 @@ def _guard_examples(data: Mapping[str, Any], known_rules: set[str]) -> list[str]
             pattern = re.compile(guard.get("pattern", ""))
         except re.error:
             continue  # reported by the regular expression check
+        errors += prefix_errors(dict(guard), where)
         examples = guard.get("examples", {}) or {}
         for j, text in enumerate(examples.get("match", []) or []):
             if not pattern.search(" ".join(str(text).split())):

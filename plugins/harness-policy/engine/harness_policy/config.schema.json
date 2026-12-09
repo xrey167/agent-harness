@@ -336,6 +336,12 @@
                     }
                   }
                 }
+              },
+              "codex_prefixes": {
+                "type": "array",
+                "items": {
+                  "type": "array"
+                }
               }
             }
           }
@@ -488,6 +494,16 @@
         "additionalProperties": {
           "type": "string",
           "enum": ["off", "warn", "error"]
+        }
+      }
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "codex_rules": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
