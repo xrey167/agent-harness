@@ -43,6 +43,10 @@ scope_required = false
 subject_max = 72
 required_trailers = ["Test", "Docs", "Refs"]
 none_allowed_for = ["docs", "test", "ci", "build", "chore", "style"]
+test_types = ["feat", "fix", "perf"]   # types whose code changes need a test (commit.tests)
+code_globs = []           # code paths for commit.tests; empty = the rule does nothing
+test_globs = ["tests/**", "test/**", "**/test_*.py", "**/*_test.*", "**/*.test.*", "**/*.spec.*"]
+test_trailer = "Test"     # an existing test file named here counts as the commit's test
 
 [commit.debug_patterns]
 # glob -> regular expressions that must not be added in a commit

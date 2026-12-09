@@ -118,6 +118,23 @@ name at any depth. Turning one rule down: `HARNESS_RULES__BASH__HEAVY=warn` or `
 - `commit.refs`: `#N`, `owner/repo#N` or `openspec/changes/<id>[#task]`. A change must exist; an issue
   must be in the issue cache (`gates.issue_cache`) when there is one (form only without it).
 
+The content of the staged change (`git diff --cached` in the index git hands the hook, so `git commit -a`
+is covered; an amend is checked for what it adds):
+
+- `commit.tests` (commit-msg): a commit of a `commit.test_types` type that changes a path in
+  `commit.code_globs` must also change a path in `commit.test_globs`, or name an existing test file in
+  its `commit.test_trailer` trailer. Empty `code_globs` turns it off.
+- `commit.changelog` (commit-msg): a commit of a `docs.changelog_types` type changes `docs.changelog`;
+  a project without that file is not asked for one.
+- `commit.codemap` (pre-commit, a warning): a path matching `docs.structural_globs` was added, moved or
+  removed and `docs.codemap` is not in the commit. The merge gate refuses a PR without it.
+- `commit.debug_leftovers` (pre-commit): an added line matching a pattern of `commit.debug_patterns`
+  (glob → regular expressions) outside the test globs, named as `file:line`.
+- `commit.atomic` (pre-commit, a warning by default): the commit touches more than one directory under
+  `<openspec.dir>/changes/` (an archived change counts as itself). Set it to `error` to refuse.
+- `commit.layer_span` (pre-commit, a warning): the commit touches more layers (`layers.globs`) than
+  `layers.warn_span_over`.
+
 `HARNESS_OVERRIDE=<reason> git commit …` lets a refused message through and appends
 `Policy-Override: <reason>` to it, so the override stays in history; an empty reason is refused.
 
