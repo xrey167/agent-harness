@@ -281,3 +281,10 @@ def test_cli_hook_end_to_end(root: Path) -> None:
     )
     assert proc.returncode == 0
     assert json.loads(proc.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_combined_verdict_names_each_rule_once() -> None:
+    from harness_policy.model import Verdict, combine
+
+    verdict = combine([Verdict("deny", "a.one", "first"), Verdict("deny", "b.two", "second", "do this")])
+    assert verdict.text() == "[a.one] first\n[b.two] second\n  instead: do this"

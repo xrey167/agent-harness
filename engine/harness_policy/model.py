@@ -47,8 +47,11 @@ class Verdict:
     rule: str  # rule id <group>.<name>
     message: str = ""
     suggest: str = ""
+    combined: bool = False  # the message lists several verdicts, each with its own rule id
 
     def text(self) -> str:
+        if self.combined:
+            return self.message
         head = f"[{self.rule}] {self.message}".strip()
         return f"{head}\n  instead: {self.suggest}" if self.suggest else head
 
@@ -66,7 +69,7 @@ def combine(verdicts: list[Verdict]) -> Verdict:
     shown = [v for v in verdicts if v.decision == top.decision or v.decision == "warn"]
     if len(shown) == 1:
         return top
-    return Verdict(top.decision, top.rule, "\n".join(v.text() for v in shown))
+    return Verdict(top.decision, top.rule, "\n".join(v.text() for v in shown), combined=True)
 
 
 class PayloadError(ValueError):
