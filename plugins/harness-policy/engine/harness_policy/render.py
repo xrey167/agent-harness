@@ -81,11 +81,12 @@ def codex_rules(config: Config) -> str:
         for prefix in guard.get("codex_prefixes", []) or []:
             match = [e for e in examples.get("match", []) or [] if prefix_matches(prefix, split(e))]
             reason = guard["message"] + (f"; instead: {guard['suggest']}" if guard.get("suggest") else "")
+            justification = f"{reason} ({guard['id']})"
             lines = [
                 "prefix_rule(",
                 f"    pattern = {_q(list(prefix))},",
                 f"    decision = {_q(CODEX_DECISION[guard['decision']])},",
-                f"    justification = {_q(f'{reason} ({guard["id"]})')},",
+                f"    justification = {_q(justification)},",
             ]
             if match:
                 lines.append(f"    match = {_q(match)},")
