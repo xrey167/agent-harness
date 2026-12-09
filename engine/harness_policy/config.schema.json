@@ -157,6 +157,13 @@
         "scope_pattern": {
           "type": "string"
         },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "scope_required": {
           "type": "boolean"
         },

@@ -102,6 +102,25 @@ Every guard is configuration; the engine knows no command, path or tool.
 Globs: `*` within one path part, `**` across parts, `?`, `{a,b}`; a glob without `/` matches the file
 name at any depth. Turning one rule down: `HARNESS_RULES__BASH__HEAVY=warn` or `[rules.bash] heavy = "off"`.
 
+## Commit messages
+
+`harness-policy hook git commit-msg <file>` checks the message git is about to record:
+
+- `commit.subject`: `type(scope): subject` with a type from `commit.types`, a scope from
+  `commit.scopes` when that list is set, at most `commit.subject_max` characters, no trailing period.
+  Subjects git writes itself (`Merge `, `Revert "`, `fixup! `, `squash! `, `amend! `) are skipped.
+- `commit.trailers`: every trailer in `commit.required_trailers`; `none` only as `none (reason)` and
+  only for the types in `commit.none_allowed_for`.
+- `commit.vendor_attribution`: no line matching `identity.forbidden_attribution`.
+- `commit.agent_identity`: in an agent session (`identity.agent_env`, `identity.role_env`) the
+  `identity.agent_trailer` names a known role (`roles.source` globs plus `roles.extra`), and the
+  co-author line is present when `identity.coauthor_name`/`coauthor_email` are set.
+- `commit.refs`: `#N`, `owner/repo#N` or `openspec/changes/<id>[#task]`. A change must exist; an issue
+  must be in the issue cache (`gates.issue_cache`) when there is one (form only without it).
+
+`HARNESS_OVERRIDE=<reason> git commit …` lets a refused message through and appends
+`Policy-Override: <reason>` to it, so the override stays in history; an empty reason is refused.
+
 ## Rendered tool files
 
 `harness-policy config render` writes the files of the enabled adapters from the same
