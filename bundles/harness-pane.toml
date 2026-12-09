@@ -1,0 +1,3 @@
+# A mod is its own source: listed in the marketplace from mods/harness-pane, nothing generated.
+name = "harness-pane"
+source = "mods/harness-pane"

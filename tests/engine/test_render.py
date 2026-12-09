@@ -11,8 +11,8 @@ import pytest
 from harness_policy.config import ConfigError, check, load
 from harness_policy.render import codex_rules, drift, prefix_matches, render, write
 
-PLUGIN = Path(__file__).resolve().parents[1]
-BIN = PLUGIN / "bin" / "harness-policy"
+REPO = Path(__file__).resolve().parents[2]
+BIN = REPO / "engine" / "bin" / "harness-policy"
 BASE = '[project]\nname = "Demo"\nrepo = "demo/demo"\n[adapters]\nenabled = ["claude", "codex", "git"]\n'
 GUARDS = r"""
 [git]

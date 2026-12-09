@@ -6,7 +6,7 @@ ties them together. Every block exists once as a source; installable plugins, th
 MCP bundles are generated from it. Project values (repository, limits, paths, roles) never live
 here: each project keeps them in its own `harness.toml`.
 
-Status: being set up. The first block, `harness-policy`, moves here next.
+Status: `harness-policy` (engine, guards, Claude Code plugin) and the `harness-pane` mod are here; `python3 scripts/build.py` builds `plugins/` and the marketplace from `bundles/`.
 
 ## Layout
 

@@ -17,8 +17,8 @@ from harness_policy.config import load
 from harness_policy.hooks import run_hook
 from harness_policy.model import Event, PayloadError, Verdict, combine
 
-PLUGIN = Path(__file__).resolve().parents[1]
-BIN = PLUGIN / "bin" / "harness-policy"
+REPO = Path(__file__).resolve().parents[2]
+BIN = REPO / "engine" / "bin" / "harness-policy"
 CONFIG = '[project]\nname = "Demo"\nrepo = "demo/demo"\n[adapters]\nenabled = ["claude", "codex", "git"]\n'
 
 
