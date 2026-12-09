@@ -58,6 +58,7 @@ class Config:
     sources: dict[str, str]
     root: Path
     files: dict[str, Path | None] = field(default_factory=dict)
+    env: Mapping[str, str] = field(default_factory=dict, compare=False, repr=False)  # the caller's environment
 
     def get(self, key: str, default: Any = _MISSING) -> Any:
         node: Any = self.data
@@ -306,7 +307,7 @@ def load(
         _merge(data, layer, sources, name)
 
     data = resolve(data, env)
-    config = Config(data=data, sources=sources, root=root, files=files)
+    config = Config(data=data, sources=sources, root=root, files=files, env=env)
     if validate_schema:
         check(config)
     return config

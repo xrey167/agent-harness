@@ -132,7 +132,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in KINDS:
         return _direct(args)
     if args.command == "hook":
-        stdin = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
+        # Git gives a payload on stdin only to pre-push; reading it for any other git hook would wait on
+        # whatever stdin the caller left open.
+        wants_stdin = args.adapter != "git" or args.hook == "pre-push"
+        stdin = "" if not wants_stdin or sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
         out = run_hook(
             args.adapter,
             args.hook,

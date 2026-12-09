@@ -38,6 +38,7 @@ protected_branches = ["${git.default_branch}"]
 [commit]
 types = ["feat", "fix", "docs", "refactor", "test", "perf", "build", "ci", "chore", "style", "revert"]
 scope_pattern = "^[a-z0-9][a-z0-9/.,-]*$"
+scopes = []               # allowed scopes; empty = any scope matching scope_pattern
 scope_required = false
 subject_max = 72
 required_trailers = ["Test", "Docs", "Refs"]

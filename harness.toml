@@ -6,6 +6,10 @@ repo = "xrey167/agent-harness"
 [identity]
 agent_trailer = "Agent"
 
+[commit]
+# This repository's commits explain themselves in the body and name the agent; no Test/Docs/Refs trailers.
+required_trailers = []
+
 [adapters]
 enabled = ["claude", "git"]
 

@@ -58,6 +58,10 @@ def run_hook(
         import harness_policy.checks  # noqa: F401  (registers the rules)
 
         verdict = evaluate(config, event)
+        if event.kind == "commit-msg":
+            from harness_policy.checks.commit import record_override
+
+            verdict = record_override(config, event, verdict)
     except Exception as exc:  # the engine itself failed: never let the call through silently
         verdict = Verdict("deny", "engine.internal", f"policy engine failed: {type(exc).__name__}: {exc}")
     return adapter.emit(verdict, event, hook)
