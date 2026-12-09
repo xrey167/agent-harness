@@ -111,10 +111,7 @@ def test_project_without_harness_toml_is_left_alone(tmp_path: Path) -> None:
     assert (out.returncode, out.stdout) == (0, "")
 
 
-def test_repository_marketplace_and_project_settings() -> None:
+def test_listed_in_the_repository_marketplace() -> None:
     market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
     entry = next(p for p in market["plugins"] if p["name"] == "harness-policy")
-    assert (REPO / entry["source"] / ".claude-plugin" / "plugin.json").is_file()
-    settings = json.loads((REPO / ".claude" / "settings.json").read_text())
-    assert settings["enabledPlugins"][f"harness-policy@{market['name']}"] is True
-    assert market["name"] in settings["extraKnownMarketplaces"]
+    assert (REPO / entry["source"]).resolve() == PLUGIN

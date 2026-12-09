@@ -2,7 +2,17 @@
   "name": "harness-policy",
   "version": "0.1.0",
   "description": "Project-neutral agent harness policy: configured guards for shell commands, edits and formatting, answered from the repository's harness.toml.",
-  "author": { "name": "FinX-Data" },
-  "license": "UNLICENSED",
-  "keywords": ["policy", "hooks", "guards", "harness"]
+  "author": {
+    "name": "Darius Rey",
+    "email": "xrey@finx.dev"
+  },
+  "license": "MIT",
+  "keywords": [
+    "policy",
+    "hooks",
+    "guards",
+    "harness"
+  ],
+  "repository": "https://github.com/xrey167/agent-harness",
+  "homepage": "https://github.com/xrey167/agent-harness/tree/main/plugins/harness-policy"
 }

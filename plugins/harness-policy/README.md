@@ -119,14 +119,26 @@ Claude Code needs no rendered file: the plugin's own hooks call the engine.
 
 ## Installation as a Claude Code plugin
 
-The repository is its own marketplace (`.claude-plugin/marketplace.json`, name `finx-data`), and
-the committed `.claude/settings.json` declares it and enables `harness-policy@finx-data`, so a
-clone gets the plugin after trusting the folder (`/plugin` shows it). By hand:
+From the `agent-harness` marketplace:
 
 ```
-/plugin install harness-policy --marketplace xrey167/finx-data
+/plugin marketplace add xrey167/agent-harness
+/plugin install harness-policy@agent-harness
+```
+
+A project enables it for everyone in its committed `.claude/settings.json`, pinned to a release tag:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "agent-harness": { "source": { "source": "github", "repo": "xrey167/agent-harness", "ref": "harness-policy/v0.1.0" } }
+  },
+  "enabledPlugins": { "harness-policy@agent-harness": true }
+}
 ```
 
 The plugin's hooks call `bin/harness-policy hook claude` before every Bash call and edit, after
 every edit (formatting) and at session start. A project without `harness.toml` is left alone.
-While developing the engine: `claude --plugin-dir plugins/harness-policy`.
+Git hooks and `config render` need the engine outside Claude Code too:
+`uv tool install "git+https://github.com/xrey167/agent-harness@harness-policy/v0.1.0#subdirectory=plugins/harness-policy"`
+(follows with the package metadata). While developing the engine: `claude --plugin-dir plugins/harness-policy`.
