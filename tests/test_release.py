@@ -38,3 +38,16 @@ def test_refuses_off_the_release_branch() -> None:
     )  # fmt: skip
     assert out.returncode == 1
     assert "release:" in out.stderr
+
+
+def test_tool_bundle_uses_its_package_version() -> None:
+    from harness_scaffold import VERSION as SCAFFOLD_VERSION
+
+    bundle, version = release.bundle_version("harness-scaffold")
+    assert version == SCAFFOLD_VERSION
+    assert release.install_target(bundle) == ("tools/harness-scaffold", "harness-scaffold", ["check"])
+
+
+def test_engine_install_target() -> None:
+    bundle, _ = release.bundle_version("harness-policy")
+    assert release.install_target(bundle) == ("engine", "harness-policy", ["config", "check"])

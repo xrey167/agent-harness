@@ -1,0 +1,26 @@
+[project]
+name = "harness-scaffold"
+dynamic = ["version"]
+description = "Scaffold and check agent instruction files (AGENTS.md, CLAUDE.md, DESIGN.md, REVIEW.md, path-scoped rules)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Darius Rey", email = "xrey@finx.dev" }]
+dependencies = []  # standard library only
+
+[project.scripts]
+harness-scaffold = "harness_scaffold.cli:main"
+
+[project.urls]
+Repository = "https://github.com/xrey167/agent-harness"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "harness_scaffold/__init__.py"
+pattern = 'VERSION = "(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["harness_scaffold"]
