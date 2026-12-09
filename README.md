@@ -80,3 +80,7 @@ Once the first bundle is published:
 /plugin marketplace add xrey167/agent-harness
 /plugin install harness-policy@agent-harness
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE). Contact: xrey@finx.dev
