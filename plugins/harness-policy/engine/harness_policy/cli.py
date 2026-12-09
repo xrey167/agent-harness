@@ -4,9 +4,13 @@
     harness-policy ... config get KEY
     harness-policy ... config check
     harness-policy ... hook ADAPTER [HOOK] [ARGS...]   (payload on stdin; answer in the tool's protocol)
+    harness-policy ... bash COMMAND                    (would the guards let this command through?)
+    harness-policy ... edit PATH...                    (may an agent edit these files?)
+    harness-policy ... format PATH...                  (run the configured formatters on these files)
 
 Exit codes of `config`: 0 fine, 1 invalid configuration, 2 usage error. `hook` exits as the
-adapter's protocol says (see adapters/).
+adapter's protocol says (see adapters/). `bash`, `edit`, `format`: 0 allowed (a warning goes to
+stderr), 1 refused, 2 usage error or invalid configuration, 3 needs the user's approval.
 """
 
 from __future__ import annotations
@@ -19,7 +23,8 @@ from typing import Any
 
 from harness_policy import VERSION
 from harness_policy.config import ConfigError, load
-from harness_policy.hooks import run_hook
+from harness_policy.hooks import check_direct, run_hook
+from harness_policy.model import Kind
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -52,7 +57,44 @@ def _parser() -> argparse.ArgumentParser:
     hook.add_argument("adapter", help="claude, codex or git")
     hook.add_argument("hook", nargs="?", help="hook name (git: pre-commit, commit-msg, pre-push)")
     hook.add_argument("hook_args", nargs="*", help="the hook's own arguments (git)")
+    for name, help_text in (
+        ("edit", "may an agent edit these files? (generated and pinned paths)"),
+        ("format", "run the configured formatters on these files"),
+    ):
+        direct = sub.add_parser(name, help=help_text)
+        direct.add_argument("paths", nargs="+", metavar="PATH")
+    bash = sub.add_parser("bash", help="would the configured guards let this command through?")
+    bash.add_argument(
+        "words", nargs="+", metavar="COMMAND", help="the command line (quote it, or put it after --)"
+    )
     return p
+
+
+EXIT = {"allow": 0, "warn": 0, "deny": 1, "ask": 3}
+KINDS: dict[str, Kind] = {"bash": "bash", "edit": "edit", "format": "post-edit"}
+
+
+def _direct(args: argparse.Namespace) -> int:
+    try:
+        verdict = check_direct(
+            KINDS[args.command],
+            command=" ".join(getattr(args, "words", [])),
+            paths=getattr(args, "paths", []),
+            root=args.root,
+            flags=args.flags,
+            config_path=args.config,
+        )
+    except ConfigError as exc:
+        print("harness-policy: invalid configuration", file=sys.stderr)
+        for err in exc.errors:
+            print(f"  {err}", file=sys.stderr)
+        return 2
+    if verdict.decision == "allow":
+        print("allowed")
+    else:
+        label = {"warn": "warning", "deny": "refused", "ask": "needs approval"}[verdict.decision]
+        print(f"{label}: {verdict.text()}", file=sys.stderr if verdict.decision == "warn" else sys.stdout)
+    return EXIT[verdict.decision]
 
 
 def _fmt(value: Any) -> str:
@@ -61,6 +103,8 @@ def _fmt(value: Any) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command in KINDS:
+        return _direct(args)
     if args.command == "hook":
         stdin = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
         out = run_hook(

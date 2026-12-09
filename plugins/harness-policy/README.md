@@ -15,7 +15,14 @@ plugins/harness-policy/bin/harness-policy config show --json pr
 plugins/harness-policy/bin/harness-policy config get gates.merge_lock
 plugins/harness-policy/bin/harness-policy config check           # exit 1 names every bad key
 plugins/harness-policy/bin/harness-policy --set pr.max_open_total=12 config show pr
+plugins/harness-policy/bin/harness-policy bash "bunx vitest run"   # would the guards let it through?
+plugins/harness-policy/bin/harness-policy edit uv.lock src/a.py     # may an agent edit these files?
+plugins/harness-policy/bin/harness-policy format src/a.py           # run the configured formatters
 ```
+
+`bash`, `edit` and `format` exit 0 when allowed (a warning goes to stderr), 1 when refused, 3 when
+the user must approve, 2 on a usage error or invalid configuration. Relative paths count from the
+current directory.
 
 Stdlib Python 3.11+ only; no install step.
 

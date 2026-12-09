@@ -14,7 +14,7 @@ from pathlib import Path
 
 from harness_policy import adapters
 from harness_policy.config import ConfigError, load
-from harness_policy.model import PayloadError, Verdict
+from harness_policy.model import Event, FileChange, Kind, PayloadError, Verdict
 from harness_policy.rules import apply_severity, evaluate
 
 CONFIG_HINT = "run `harness-policy config check` to see the invalid keys"
@@ -61,3 +61,30 @@ def run_hook(
     except Exception as exc:  # the engine itself failed: never let the call through silently
         verdict = Verdict("deny", "engine.internal", f"policy engine failed: {type(exc).__name__}: {exc}")
     return adapter.emit(verdict, event, hook)
+
+
+def check_direct(
+    kind: Kind,
+    *,
+    command: str = "",
+    paths: Iterable[str] = (),
+    cwd: str = "",
+    root: Path | None = None,
+    env: Mapping[str, str] | None = None,
+    flags: Iterable[str] = (),
+    config_path: Path | None = None,
+) -> Verdict:
+    """The verdict for one command or set of files without a tool in between (CLI `bash`, `edit`,
+    `format`). Raises ``ConfigError`` on invalid configuration; a failing rule is refused."""
+    config = load(root, env=env, flags=flags, config_path=config_path)
+    event = Event(
+        tool="cli",
+        kind=kind,
+        hook=kind,
+        cwd=cwd or str(Path.cwd()),
+        command=command,
+        files=tuple(FileChange(p) for p in paths),
+    )
+    import harness_policy.checks  # noqa: F401  (registers the rules)
+
+    return evaluate(config, event)
