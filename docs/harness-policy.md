@@ -168,6 +168,26 @@ the repository has `pr.max_open_total` open PRs or the session's role (`identity
 `pr.max_open_per_role`, listing that role's PRs. Without the role label in the command it goes
 through with a warning naming the label. When the tracker cannot be read, the call needs approval.
 
+## Merge gate
+
+`harness-policy pr-merge <n> [--dry-run]` merges one PR, one at a time: it holds `gates.merge_lock`
+(a second run waits, then checks against the default branch as it is by then). It fetches and
+refuses, naming every failure:
+
+- a draft, conflicts, a base other than `git.default_branch`, a head not rebased on it;
+- no counting check marker for the head in a worktree here (`harness-policy gate run` there);
+- commits whose agent trailer names another role than the session's (`identity.role_env`);
+- commit messages that break `commit.subject`, `commit.trailers`, `commit.vendor_attribution` or
+  `commit.refs`;
+- forbidden attribution in the PR description;
+- structural paths added, moved or removed without a change to `docs.codemap` in the PR.
+
+It merges with `git.merge_method` at exactly the checked head. Then it retargets PRs based on the merged
+branch to the default branch and reads them back, deletes the branch (`git.delete_branch_on_merge`),
+removes the branch's worktree when it is clean (a dirty one is kept and reported), and comments on the
+issues the description closes or refers to (`Closes #N`, `Refs: #N`). Exit 0 merged, 1 refused, 2 the
+tracker or git failed.
+
 ## Rendered tool files
 
 `harness-policy config render` writes the files of the enabled adapters from the same
