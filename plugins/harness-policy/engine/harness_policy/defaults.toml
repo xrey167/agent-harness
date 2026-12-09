@@ -114,6 +114,7 @@ tmpfs = "error"
 no_verify = "error"
 force_push = "error"
 direct_merge = "error"
+custom = "error"        # guards.bash entries without a `rule` of their own
 
 [rules.edit]
 generated = "error"

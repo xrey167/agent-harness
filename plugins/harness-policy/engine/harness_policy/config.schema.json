@@ -301,7 +301,8 @@
                 "pattern": "^[a-z0-9_.-]+$"
               },
               "rule": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^bash\\.[a-z_]+$"
               },
               "pattern": {
                 "type": "string",
@@ -317,9 +318,6 @@
               },
               "suggest": {
                 "type": "string"
-              },
-              "agents_only": {
-                "type": "boolean"
               },
               "examples": {
                 "type": "object",

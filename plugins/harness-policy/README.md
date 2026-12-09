@@ -75,3 +75,21 @@ recorded sessions pin them (spec task 1.2).
 Adding a tool: a module in `engine/harness_policy/adapters/` with `@register`, listed in
 `adapters.enabled`. Adding a rule: a function in `engine/harness_policy/checks/` decorated with
 `@rule("<group>.<name>", kinds=[...])` and its default severity in `defaults.toml`.
+
+## Guards
+
+Every guard is configuration; the engine knows no command, path or tool.
+
+- `[[guards.bash]]`: `id`, `pattern` (a regular expression searched in the command with whitespace
+  collapsed), `decision` (`deny`/`ask`), `message`, optional `suggest`, and `rule`, the rule id whose
+  severity applies (`bash.heavy`, `bash.tmpfs`, `bash.no_verify`, `bash.force_push`,
+  `bash.direct_merge`, default `bash.custom`). `examples.match` / `examples.no_match` are checked
+  by `harness-policy config check`, so a pattern cannot drift from its intent. A pattern may use
+  `${…}` references, for example `${git.default_branch}` (inserted as is, not escaped).
+- `[[guards.edit]]`: `glob` and `generator` or `reason`. Edits by the agent to a matching file are
+  refused with the generator to run instead. Commits of regenerated files stay allowed.
+- `[[format.rules]]`: `glob`, `command` with `{file}`, optional `exclude`. Runs after each edit;
+  a failing formatter is reported (rule `format.on_edit`, `warn` by default).
+
+Globs: `*` within one path part, `**` across parts, `?`, `{a,b}`; a glob without `/` matches the file
+name at any depth. Turning one rule down: `HARNESS_RULES__BASH__HEAVY=warn` or `[rules.bash] heavy = "off"`.

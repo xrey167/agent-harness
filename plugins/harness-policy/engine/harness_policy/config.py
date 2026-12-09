@@ -343,6 +343,35 @@ def _regex_values(data: Mapping[str, Any]) -> list[tuple[str, str]]:
     return [(k, p) for k, p in out if isinstance(p, str)]
 
 
+def _guard_examples(data: Mapping[str, Any], known_rules: set[str]) -> list[str]:
+    """Each bash guard names a known rule, its id is unique, and its examples match as stated."""
+    errors: list[str] = []
+    seen: set[str] = set()
+    for i, guard in enumerate(data.get("guards", {}).get("bash", []) or []):
+        if not isinstance(guard, Mapping):
+            continue
+        where = f"guards.bash[{i}]"
+        gid = guard.get("id")
+        if gid in seen:
+            errors.append(f"{where}.id: {gid!r} used twice")
+        seen.add(gid)
+        rule_id = guard.get("rule", "bash.custom")
+        if rule_id not in known_rules:
+            errors.append(f"{where}.rule: unknown rule id {rule_id!r}")
+        try:
+            pattern = re.compile(guard.get("pattern", ""))
+        except re.error:
+            continue  # reported by the regular expression check
+        examples = guard.get("examples", {}) or {}
+        for j, text in enumerate(examples.get("match", []) or []):
+            if not pattern.search(" ".join(str(text).split())):
+                errors.append(f"{where}.examples.match[{j}]: {text!r} does not match the pattern")
+        for j, text in enumerate(examples.get("no_match", []) or []):
+            if pattern.search(" ".join(str(text).split())):
+                errors.append(f"{where}.examples.no_match[{j}]: {text!r} matches the pattern")
+    return errors
+
+
 def check(config: Config) -> None:
     """Schema, rule ids and engine version; raises ``ConfigError`` naming every bad key."""
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
@@ -355,6 +384,7 @@ def check(config: Config) -> None:
             re.compile(pattern)
         except re.error as exc:
             errors.append(f"{key}: invalid regular expression ({exc})")
+    errors += _guard_examples(config.data, known)
     needed = config.data.get("harness", {}).get("min_version")
     if isinstance(needed, str) and _version_tuple(needed) > _version_tuple(VERSION):
         errors.append(f"harness.min_version: needs engine {needed}, this engine is {VERSION}")
