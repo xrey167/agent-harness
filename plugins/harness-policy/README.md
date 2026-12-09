@@ -116,3 +116,17 @@ A token prefix is coarser than a regular expression, so a guard opts in with
 `config check` refuses a prefix that hits one of the guard's `no_match` examples; when `codex` is
 installed, `config render` lets `codex execpolicy` load the file and run its examples too.
 Claude Code needs no rendered file: the plugin's own hooks call the engine.
+
+## Installation as a Claude Code plugin
+
+The repository is its own marketplace (`.claude-plugin/marketplace.json`, name `finx-data`), and
+the committed `.claude/settings.json` declares it and enables `harness-policy@finx-data`, so a
+clone gets the plugin after trusting the folder (`/plugin` shows it). By hand:
+
+```
+/plugin install harness-policy --marketplace xrey167/finx-data
+```
+
+The plugin's hooks call `bin/harness-policy hook claude` before every Bash call and edit, after
+every edit (formatting) and at session start. A project without `harness.toml` is left alone.
+While developing the engine: `claude --plugin-dir plugins/harness-policy`.
