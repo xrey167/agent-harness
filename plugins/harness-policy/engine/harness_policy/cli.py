@@ -10,11 +10,13 @@
     harness-policy ... format PATH...                  (run the configured formatters on these files)
     harness-policy ... gate run [--full]               (the configured check; a green run writes the marker)
     harness-policy ... gate status                     (does the marker count for the current head?)
+    harness-policy ... pr-status [--json]              (open PRs, stale ones; refreshes the issue cache)
 
 Exit codes of `config`: 0 fine, 1 invalid configuration, 2 usage error. `hook` exits as the
 adapter's protocol says (see adapters/). `bash`, `edit`, `format`: 0 allowed (a warning goes to
 stderr), 1 refused, 2 usage error or invalid configuration, 3 needs the user's approval.
 `gate run` exits with the check's status (2 when none is configured); `gate status` 0 green, 1 not.
+`pr-status` 0, 1 when a PR is stale or has conflicts, 2 when the tracker cannot be read.
 """
 
 from __future__ import annotations
@@ -72,6 +74,8 @@ def _parser() -> argparse.ArgumentParser:
     gate_run = gate_sub.add_parser("run", help="run gates.check_changed (or gates.check) under gates.heavy_guard")
     gate_run.add_argument("--full", action="store_true", help="prefer gates.check")
     gate_sub.add_parser("status", help="does the marker count for the current head?")
+    prs = sub.add_parser("pr-status", help="open PRs with role, marker, age, conflicts; refresh the issue cache")
+    prs.add_argument("--json", action="store_true", help="one JSON list of PRs")
     bash = sub.add_parser("bash", help="would the configured guards let this command through?")
     bash.add_argument("words", nargs="+", metavar="COMMAND", help="the command line (quote it, or put it after --)")
     return p
@@ -125,6 +129,28 @@ def _gate(args: argparse.Namespace) -> int:
     return code
 
 
+def _pr_status(args: argparse.Namespace) -> int:
+    from harness_policy import pr, tracker
+
+    try:
+        config = load(args.root, flags=args.flags, config_path=args.config)
+        rows, issues = pr.status(config)
+    except ConfigError as exc:
+        print("harness-policy: invalid configuration", file=sys.stderr)
+        for err in exc.errors:
+            print(f"  {err}", file=sys.stderr)
+        return 2
+    except tracker.TrackerError as exc:
+        print(f"harness-policy: {exc}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps([r.as_dict() for r in rows], indent=2))
+    else:
+        print(pr.table(rows))
+        print(f"issue cache: {issues} numbers", file=sys.stderr)
+    return 1 if any(r.stale or r.conflicts == "yes" for r in rows) else 0
+
+
 def _render(config: Any, *, check_only: bool) -> int:
     from harness_policy import render
 
@@ -162,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
         return _direct(args)
     if args.command == "gate":
         return _gate(args)
+    if args.command == "pr-status":
+        return _pr_status(args)
     if args.command == "hook":
         # Git gives a payload on stdin only to pre-push; reading it for any other git hook would wait on
         # whatever stdin the caller left open.

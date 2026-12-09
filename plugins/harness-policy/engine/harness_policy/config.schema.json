@@ -280,6 +280,12 @@
         "role_label": {
           "type": "string",
           "pattern": "\\{role\\}"
+        },
+        "create_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
