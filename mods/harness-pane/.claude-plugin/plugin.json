@@ -1,0 +1,12 @@
+{
+  "name": "harness-pane",
+  "version": "0.1.0",
+  "description": "A pane with the harness policy's state: worktrees with a harness.toml, their limits, running checks and open PRs",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "Darius Rey",
+    "email": "xrey@finx.dev"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/xrey167/agent-harness"
+}
