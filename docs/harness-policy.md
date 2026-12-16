@@ -143,7 +143,8 @@ is covered; an amend is checked for what it adds):
 `harness-policy gate run` runs `gates.check_changed` (`--full`: `gates.check`) at the project root,
 wrapped in `gates.heavy_guard` (with `{command}` in it the command goes there, otherwise it is
 appended). A green run on a head with no changed tracked file writes `<git-dir>/${gates.marker_name}`
-with the head SHA, its tree, the command and the time. `harness-policy gate status` says whether the
+with the head SHA, its tree, the base it was checked on (merge base with the default branch), the
+command and the time. `harness-policy gate status` says whether the
 marker counts: only for that SHA while no tracked file differs. Worktrees have their own git dir and
 so their own marker.
 
@@ -181,6 +182,27 @@ refuses, naming every failure:
   `commit.refs`;
 - forbidden attribution in the PR description;
 - structural paths added, moved or removed without a change to `docs.codemap` in the PR.
+
+When the only refusal is a head not rebased on the default branch and `gates.check_delta` is set,
+the gate brings the head up to date itself instead of asking for a whole new check:
+
+1. In the worktree that holds the green head it rebases onto the default branch.
+2. It runs `gates.check_delta` (wrapped in `gates.heavy_guard`; the files at `{paths}`, otherwise
+   appended) for the files the default branch changed since the checked base, and writes a marker
+   for the rebased head with `base` and `rebased_from`. No such files: nothing runs.
+3. It pushes the rebased head with `--force-with-lease` on the checked head and checks again. When
+   the default branch moved meanwhile, it repeats, at most `gates.rebase_attempts` times (default 3).
+
+It refuses instead, with the worktree and the remote branch back on the checked head, when the PR has
+merge commits, when the default branch changed a file the PR changes (that merged file was never
+checked), when the rebase does not apply, when the rebased tree differs in other files than the
+default branch's, when the re-check fails or when the push is refused. `--dry-run` names the rebase
+it would make without making it. For example, with a changed-files check that takes paths:
+
+```toml
+[gates]
+check_delta = "just check-changed-paths {paths}"
+```
 
 It merges with `git.merge_method` at exactly the checked head. Then it retargets PRs based on the merged
 branch to the default branch and reads them back, deletes the branch (`git.delete_branch_on_merge`),
@@ -220,7 +242,7 @@ A project enables it for everyone in its committed `.claude/settings.json`, pinn
 ```json
 {
   "extraKnownMarketplaces": {
-    "agent-harness": { "source": { "source": "github", "repo": "xrey167/agent-harness", "ref": "harness-policy/v0.2.0" } }
+    "agent-harness": { "source": { "source": "github", "repo": "xrey167/agent-harness", "ref": "harness-policy/v0.3.0" } }
   },
   "enabledPlugins": { "harness-policy@agent-harness": true }
 }
@@ -229,5 +251,5 @@ A project enables it for everyone in its committed `.claude/settings.json`, pinn
 The plugin's hooks call `bin/harness-policy hook claude` before every Bash call and edit, after
 every edit (formatting) and at session start. A project without `harness.toml` is left alone.
 Git hooks and `config render` need the engine outside Claude Code too:
-`uv tool install "git+https://github.com/xrey167/agent-harness@harness-policy/v0.2.0#subdirectory=engine"`.
+`uv tool install "git+https://github.com/xrey167/agent-harness@harness-policy/v0.3.0#subdirectory=engine"`.
 While developing the engine: `python3 scripts/build.py`, then `claude --plugin-dir plugins/harness-policy`.

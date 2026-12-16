@@ -77,6 +77,12 @@ heavy_guard = ""
 marker_name = "harness-check-ok"
 lock_dir = "${env:HOME}/.cache/harness"
 merge_lock = "${gates.lock_dir}/merge.lock"
+# The merge gate's re-check after a clean rebase onto a moved default branch: run with the files the
+# default branch changed since the checked base (`{paths}`, else appended). Empty: no rebase; a stale
+# head is refused as before.
+check_delta = ""
+# How often one `pr-merge` rebases and re-checks when the default branch keeps moving.
+rebase_attempts = 3
 issue_cache = "${paths.git_common_dir}/harness-issues.json"
 
 [guards]

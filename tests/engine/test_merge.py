@@ -59,6 +59,8 @@ class World:
         git(self.clone, "add", ".")
         git(self.clone, "commit", "-q", "-m", "init")
         git(self.clone, "push", "-q", "origin", "main")
+        git(self.clone, "config", "user.name", "t")  # the gate's rebase commits as the repository's user
+        git(self.clone, "config", "user.email", "t@example.invalid")
         git(self.clone, "worktree", "add", "-q", "-b", "b5", str(self.wt))
         (tmp / "gh").mkdir()
         self.body = "Adds x.\n\nCloses #12\n"
@@ -253,3 +255,132 @@ def test_cli_exit_codes(world: World) -> None:
         check=False,
     )
     assert done.returncode == 1 and "merge gate refused #5" in done.stderr and "no green check marker" in done.stderr
+
+
+# ---------------------------------------------------------------- clean rebase onto a moved main
+
+DELTA = 'printf "%s\\n" {paths} >> "$DELTA_LOG"'
+
+
+def move_main(world: World, name: str) -> str:
+    world.commit(name, "docs: " + name + "\n", where=world.clone)
+    git(world.clone, "push", "-q", "origin", "main")
+    return git(world.clone, "rev-parse", "HEAD")
+
+
+def stale_world(world: World, *, main_file: str = "y.txt") -> tuple[str, str]:
+    """A PR head gated green on the old main, then main moves by ``main_file``."""
+    world.commit("x.txt")
+    sha = world.push_and_check()
+    main = move_main(world, main_file)
+    world.answers(sha)
+    return sha, main
+
+
+def delta_env(world: World, delta: str = DELTA, **extra: str) -> dict[str, str]:
+    return {"HARNESS_GATES__CHECK_DELTA": delta, "DELTA_LOG": str(world.tmp / "delta.log"), **extra}
+
+
+def remote_head(world: World) -> str:
+    return git(world.clone, "ls-remote", "origin", "refs/heads/b5").split()[0]
+
+
+def test_marker_records_the_checked_base(world: World) -> None:
+    world.commit("x.txt")
+    world.push_and_check()
+    marker = json.loads((Path(git(world.wt, "rev-parse", "--absolute-git-dir")) / "harness-check-ok").read_text())
+    assert marker["base"] == git(world.clone, "rev-parse", "origin/main")
+
+
+def test_clean_rebase_rechecks_only_mains_files_and_merges(world: World) -> None:
+    old, main = stale_world(world)
+    (world.wt / "keep.tmp").write_text("keeps the worktree for a look after the merge\n", encoding="utf-8")
+    report = merge.merge(world.config(**delta_env(world)), 5)
+    new = git(world.wt, "rev-parse", "HEAD")
+    assert report.merged and new != old and remote_head(world) == new
+    assert git(world.wt, "merge-base", "--is-ancestor", main, new) == ""  # on the new main
+    assert (world.tmp / "delta.log").read_text().split() == ["y.txt"]  # main's file, not the PR's
+    merge_call = ["api", "-X", "PUT", "repos/demo/demo/pulls/5/merge", "-f", "merge_method=merge", "-f", f"sha={new}"]
+    assert merge_call in world.calls()
+    marker = json.loads((Path(git(world.wt, "rev-parse", "--absolute-git-dir")) / "harness-check-ok").read_text())
+    assert marker["sha"] == new and marker["base"] == main and marker["rebased_from"] == old
+    assert any(n.startswith(f"rebased {old[:12]} onto {main[:12]}") for n in report.notes)
+
+
+def test_without_check_delta_a_stale_head_is_still_refused(world: World) -> None:
+    old, _ = stale_world(world)
+    assert "not rebased on origin/main; rebase" in refused(world)
+    assert git(world.wt, "rev-parse", "HEAD") == old and remote_head(world) == old
+
+
+def test_overlap_with_mains_changes_is_refused_and_nothing_moves(world: World) -> None:
+    old, _ = stale_world(world, main_file="x.txt")  # main changed the PR's own file
+    reasons = refused(world, **delta_env(world))
+    assert "main changed files of the PR since the check (x.txt)" in reasons
+    assert git(world.wt, "rev-parse", "HEAD") == old and remote_head(world) == old
+    assert not (world.tmp / "delta.log").exists()
+    assert not any("PUT" in c for c in world.calls())
+
+
+def test_failing_recheck_puts_the_worktree_back_and_pushes_nothing(world: World) -> None:
+    old, _ = stale_world(world)
+    reasons = refused(world, **delta_env(world, delta="false {paths} || exit 3"))
+    assert "re-check for main's changes failed (exit 3)" in reasons
+    assert git(world.wt, "rev-parse", "HEAD") == old and remote_head(world) == old
+    assert gate.counts_at(world.wt, "harness-check-ok", old)  # the old marker counts again
+
+
+def test_rebase_that_cannot_apply_is_aborted(world: World) -> None:
+    old, _ = stale_world(world)
+    (world.wt / "y.txt").write_text("untracked here\n", encoding="utf-8")  # main's new file would overwrite it
+    reasons = refused(world, **delta_env(world))
+    assert "rebasing onto" in reasons and "conflicts" in reasons
+    assert git(world.wt, "rev-parse", "HEAD") == old and remote_head(world) == old
+    assert not (Path(git(world.wt, "rev-parse", "--absolute-git-dir")) / "rebase-merge").exists()
+
+
+def test_merge_commits_in_the_pr_are_not_rebased(world: World) -> None:
+    world.commit("x.txt")
+    git(world.wt, "merge", "-q", "--no-ff", "-m", "merge main", "origin/main")  # a no-op merge would be dropped
+    move_main(world, "a.txt")
+    git(world.wt, "fetch", "-q", "origin")
+    git(world.wt, "merge", "-q", "--no-ff", "-m", "merge main", "origin/main")
+    sha = world.push_and_check()
+    move_main(world, "y.txt")
+    world.answers(sha)
+    assert "has merge commits" in refused(world, **delta_env(world))
+
+
+def test_dry_run_names_the_rebase_without_doing_it(world: World) -> None:
+    old, main = stale_world(world)
+    report = merge.merge(world.config(**delta_env(world)), 5, dry_run=True)
+    assert not report.merged
+    assert f"would rebase {old[:12]} onto {main[:12]} and re-check 1 file(s) changed on main" in report.notes
+    assert git(world.wt, "rev-parse", "HEAD") == old and remote_head(world) == old
+
+
+def test_main_moving_during_the_recheck_is_caught_up_again(world: World) -> None:
+    stale_world(world)
+    (world.wt / "keep.tmp").write_text("keeps the worktree for a look after the merge\n", encoding="utf-8")
+    flag = world.tmp / "moved"
+    once = (
+        f'printf "%s\\n" {{paths}} >> "$DELTA_LOG"; '
+        f"if [ ! -e {flag} ]; then touch {flag}; cd {world.clone} && echo z > z.txt && git add z.txt "
+        f'&& git commit -q -m "docs: z" && git push -q origin main; fi'
+    )
+    report = merge.merge(world.config(**delta_env(world, delta=once)), 5)
+    assert report.merged
+    assert (world.tmp / "delta.log").read_text().split() == ["y.txt", "z.txt"]
+    assert sum(n.startswith("rebased ") for n in report.notes) == 2
+    assert git(world.wt, "merge-base", "--is-ancestor", git(world.clone, "rev-parse", "main"), "HEAD") == ""
+
+
+def test_attempts_run_out_when_main_keeps_moving(world: World) -> None:
+    stale_world(world)
+    always = (
+        f"cd {world.clone} && n=$(date +%s%N) && echo $n > m$n.txt && git add m$n.txt "
+        '&& git commit -q -m "docs: m" && git push -q origin main'
+    )
+    reasons = refused(world, **delta_env(world, delta=always, HARNESS_GATES__REBASE_ATTEMPTS="2"))
+    assert "not rebased on origin/main" in reasons
+    assert not any("PUT" in c for c in world.calls())

@@ -314,6 +314,13 @@
           "type": "string",
           "minLength": 1
         },
+        "check_delta": {
+          "type": "string"
+        },
+        "rebase_attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
         "issue_cache": {
           "type": "string",
           "minLength": 1
